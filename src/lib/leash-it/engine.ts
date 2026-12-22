@@ -1,5 +1,7 @@
 import { getPolicyForAgent } from "./policies";
 import { runLayer1 } from "./layer1";
+import { runLayer2 } from "./layer2";
+import { Layer3Options, runLayer3 } from "./layer3";
 import {
   EvaluateOptions,
   FirewallVerdict,
@@ -9,13 +11,20 @@ import {
   VerdictDecision,
 } from "./types";
 
+export interface FullEvaluateOptions extends EvaluateOptions {
+  layer3?: Layer3Options;
+}
+
 /**
- * Canonical Leash-it firewall evaluation entrypoint shared by CLI & Web API (ADR-003).
- * Phase 1 runs Layer 1 deterministic rules + slopsquatting and stubs L2/L3 cleanly until Phase 2.
+ * Canonical 3-layer Leash-it firewall entrypoint shared by CLI & Web API (ADR-003).
+ * Cheapest-first execution:
+ *   Layer 1 (Deterministic + Slopsquatting, <5ms)
+ *   Layer 2 (Adaption-trained pure-TS ML classifier, <5ms)
+ *   Layer 3 (Free Groq/Gemini intent judge — ONLY escalated on ~10% gray-area calls)
  */
 export async function evaluateToolCall(
   rawEvent: unknown,
-  options?: EvaluateOptions
+  options?: FullEvaluateOptions
 ): Promise<FirewallVerdict> {
   const start = performance.now();
   const parsed = ToolCallEventSchema.safeParse(rawEvent);
@@ -68,52 +77,93 @@ export async function evaluateToolCall(
   const event = parsed.data;
   const policy = getPolicyForAgent(event.agentId, options?.policy);
 
+  // Layer 1: Deterministic rules + policy + slopsquatting
   const l1 = await runLayer1(event, policy, options);
 
-  // Phase 2 will plug the Adaption-trained Layer 2 classifier & Layer 3 LLM judge here
-  const l2: LayerResult = {
-    layer: 2,
-    status: "skipped",
-    score: 0,
-    latencyMs: 0,
-    reasons: ["Layer 2 Adaption ML classifier activates in Phase 2."],
-    evidenceSpans: [],
-    threatCategories: [],
-  };
+  // Layer 2: Pure-TS Adaption ML classifier (< 5 ms) — always runs for rich evidence
+  const l2 = runLayer2(event);
 
-  const l3: LayerResult = {
-    layer: 3,
-    status: "skipped",
-    score: 0,
-    latencyMs: 0,
-    reasons: ["Skipped — resolved locally at Layer 1 ($0)."],
-    evidenceSpans: [],
-    threatCategories: [],
-  };
+  // Layer 3: Escalate ONLY for ambiguous gray-area calls (~10%)
+  const resolvedLocally =
+    l1.status === "block" ||
+    l2.status === "block" ||
+    (l1.status === "pass" && l2.status === "pass");
 
-  const riskScore = Math.round(l1.score);
+  let l3: LayerResult;
+  if (resolvedLocally) {
+    const skipNote =
+      l1.status === "block"
+        ? "Skipped — hard blocked locally at Layer 1 ($0)."
+        : l2.status === "block"
+          ? "Skipped — suspended locally by Layer 2 Adaption ML classifier ($0)."
+          : "Skipped — high-confidence benign resolved locally at L1/L2 ($0).";
+
+    l3 = {
+      layer: 3,
+      status: "skipped",
+      score: 0,
+      latencyMs: 0,
+      reasons: [skipNote],
+      evidenceSpans: [],
+      threatCategories: [],
+    };
+  } else {
+    l3 = await runLayer3(event, policy, l1, l2, options?.layer3);
+  }
+
+  // Combine composite score & decision strictly honoring policy thresholds
+  const riskScore = Math.min(
+    100,
+    Math.round(
+      Math.max(
+        l1.score,
+        l2.status === "pass" ? l1.score : l2.score,
+        l3.status === "skipped" ? 0 : l3.score
+      )
+    )
+  );
+
   let decision: VerdictDecision = "ALLOW";
   let stopStation: FirewallVerdict["stopStation"] = 4;
 
-  if (l1.status === "block" || riskScore >= policy.blockAt) {
+  if (l1.status === "block") {
     decision = "BLOCK";
     stopStation = 1;
-  } else if (l1.status === "flag" || riskScore >= policy.askAt) {
+  } else if (l2.status === "block") {
+    decision = "BLOCK";
+    stopStation = 2;
+  } else if (l3.status === "block" || riskScore >= policy.blockAt) {
+    decision = "BLOCK";
+    stopStation = l3.status === "skipped" ? (l2.score >= l1.score ? 2 : 1) : 3;
+  } else if (l3.status === "flag" || (l3.status === "skipped" && riskScore >= policy.askAt)) {
     decision = "ASK_HUMAN";
-    stopStation = 1;
+    stopStation = l3.status === "skipped" ? (l2.score >= l1.score ? 2 : 1) : 3;
   }
 
   const threatCategories: ThreatId[] = Array.from(
-    new Set([...l1.threatCategories, ...l2.threatCategories, ...l3.threatCategories])
+    new Set([
+      ...l1.threatCategories,
+      ...l2.threatCategories,
+      ...l3.threatCategories,
+    ])
   );
 
   const totalLatencyMs = Number((performance.now() - start).toFixed(2));
+  const leadReason =
+    stopStation === 1
+      ? l1.reasons[0]
+      : stopStation === 2
+        ? l2.reasons[0]
+        : stopStation === 3
+          ? l3.reasons[0]
+          : "Cleared locally across Layer 1 and Layer 2.";
+
   const summary =
     decision === "ALLOW"
       ? `Allowed ${event.agentId} (${event.tool}) in ${totalLatencyMs} ms.`
       : decision === "ASK_HUMAN"
-        ? `Held ${event.agentId} for human approval: ${l1.reasons[0]}`
-        : `Blocked ${event.agentId}: ${l1.reasons[0]}`;
+        ? `Held ${event.agentId} for human approval: ${leadReason}`
+        : `Blocked ${event.agentId}: ${leadReason}`;
 
   return {
     eventId: event.id,
