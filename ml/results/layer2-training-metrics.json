@@ -1,14 +1,18 @@
 {
-  "trainedAt": "2026-12-22T08:41:35.052453+00:00",
+  "trainedAt": "2026-12-22T09:52:55.190639+00:00",
+  "datasetMode": "synthetic_templates",
+  "adaptionApiRecords": 0,
   "datasetSize": 356,
+  "uniqueFamilies": 63,
   "featureCount": 1589,
-  "exportBytes": 45981,
+  "exportBytes": 46095,
   "holdout": {
-    "precision": 0.9459,
-    "recall": 0.9722,
-    "f1": 0.9589,
-    "valSize": 72
+    "precision": 1.0,
+    "recall": 0.8889,
+    "f1": 0.9412,
+    "valSize": 71,
+    "splitStrategy": "StratifiedGroupKFold(by=template_family)"
   },
-  "cvF1Mean": 0.9715,
-  "cvF1Std": 0.0159
+  "cvF1Mean": 0.9625,
+  "cvF1Std": 0.044
 }

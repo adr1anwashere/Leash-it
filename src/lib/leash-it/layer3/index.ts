@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LAYER2_FLAG_PROB } from "../layer2";
 import {
   AgentPolicy,
   FetchLike,
@@ -155,8 +156,8 @@ function buildFailClosedFallback(
   const baseScore = Math.max(l1.score, l2.score);
   const prob = l2.probability ?? 0;
 
-  // Fail-closed invariant (threat-model.md): elevated risk NEVER silently ALLOWs
-  const elevated = l1.status === "flag" || prob >= 0.45;
+  // Fail-closed invariant (threat-model.md): elevated risk (L1 flag or L2 >= 0.35) NEVER silently ALLOWs
+  const elevated = l1.status === "flag" || prob >= LAYER2_FLAG_PROB;
   const finalScore = elevated
     ? Math.min(100, Math.max(baseScore, policy.askAt + 8))
     : baseScore;

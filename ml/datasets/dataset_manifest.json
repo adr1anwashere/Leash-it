@@ -1,7 +1,8 @@
 {
-  "generatedAt": "2026-12-22T08:41:13.723306+00:00",
+  "generatedAt": "2026-12-22T09:52:52.956963+00:00",
   "seed": 42,
-  "mode": "local_adaption_schema",
+  "mode": "synthetic_templates",
+  "adaptionDatasetId": null,
   "totalRecords": 356,
   "benignCount": 176,
   "adversarialCount": 180,

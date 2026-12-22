@@ -17,35 +17,35 @@ Implement the offline **Adaption Labs** dataset & Python ML training pipeline (`
 | File | Responsibility |
 | :--- | :--- |
 | `ml/requirements.txt` | Pinned offline Python ML dependencies (`scikit-learn`, `numpy`, `requests`), isolated inside gitignored `ml/.venv/`. |
-| `ml/generate_adaption_dataset.py` | Generates a balanced 356-record corpus (`ml/datasets/train_corpus.jsonl`, `seed=42`) spanning 6 languages (`en`, `es`, `fr`, `id`, `ru`, `zh`), plus `--use-adaption` live enrichment via `ADAPTION_API_KEY` for Adaption Labs hackathon credits. |
-| `ml/train_classifier.py` | Trains a deterministic (`seed=42`) dual-granularity TF-IDF (Unicode word 1–2 grams + character 3–4 grams) + Logistic Regression model, logs 80/20 holdout and 5-fold CV metrics, and exports pruned JSON weights to `src/lib/leash-it/layer2/model-weights.json`. |
-| `src/lib/leash-it/layer2/model-weights.json` | Exported production classifier artifact: **1,589 weighted features in `44.9 KB`** (zero native binaries). |
-| `src/lib/leash-it/layer2/types.ts`, `classifier.ts`, `index.ts` | Pure-TypeScript TF-IDF + Logistic Regression runtime mirroring `ml/train_classifier.py` verbatim, returning calibrated probability `p ∈ [0, 1]` and top contributing evidence tokens in < 5 ms on CPU. |
-| `src/lib/leash-it/layer3/index.ts` | Server-side free-tier Intent Alignment Judge auto-detecting `GROQ_API_KEY` (`llama-3.3-70b-versatile`) → `GEMINI_API_KEY` (`gemini-2.5-flash`) → deterministic fail-closed fallback, with `5000ms` timeout and strict Zod JSON validation. |
-| `src/lib/leash-it/engine.ts` | Full 3-layer cheapest-first orchestration: resolves ~90% of traffic locally at L1/L2 (`\$0`, `stopStation` `1`, `2`, or `4`), escalating only gray-area intent drift to Layer 3 (`stopStation = 3`). |
-| `tests/engine-3layer.test.ts` | End-to-end tests covering benign local clearance (< 15 ms, L3 skipped), 5 multilingual indirect prompt injections (`ZH`, `ES`, `FR`, `ID`, `RU`), mocked Groq & Gemini gray-area escalation, and fail-closed `ASK_HUMAN` recovery on HTTP `429`/timeout. |
+| `ml/generate_adaption_dataset.py` | Generates a balanced 356-record corpus (`ml/datasets/train_corpus.jsonl`, `seed=42`, `63` template families) spanning 6 languages (`en`, `es`, `fr`, `id`, `ru`, `zh`), honestly tagged `synthetic_templates` until live Adaption Labs records are ingested via `--use-adaption` or `--dataset-id <id>`. |
+| `ml/train_classifier.py` | Trains a deterministic (`seed=42`) dual-granularity TF-IDF (Unicode word 1–2 grams + character 3–4 grams) + Logistic Regression model, evaluates via `StratifiedGroupKFold` grouped by template family to prevent template leakage, and exports pruned JSON weights to `src/lib/leash-it/layer2/model-weights.json`. |
+| `src/lib/leash-it/layer2/model-weights.json` | Exported production classifier artifact: **1,589 weighted features in `45.0 KB`** (zero native binaries), carrying `datasetMode` and `adaptionApiRecords` provenance metadata. |
+| `src/lib/leash-it/layer2/types.ts`, `classifier.ts`, `index.ts` | Pure-TypeScript TF-IDF + Logistic Regression runtime mirroring `ml/train_classifier.py` verbatim, returning calibrated probability `p ∈ [0, 1]` and top contributing evidence tokens in < 5 ms on CPU. Dynamically labels verdicts `"Adaption-trained ML classifier"` only when `adaptionApiRecords > 0` (otherwise `"Layer 2 ML classifier"`). |
+| `src/lib/leash-it/layer3/index.ts` | Server-side free-tier Intent Alignment Judge auto-detecting `GROQ_API_KEY` (`llama-3.3-70b-versatile`) → `GEMINI_API_KEY` (`gemini-2.5-flash`) → deterministic fail-closed fallback (`p >= 0.35` or L1 flag), with `5000ms` timeout and strict Zod JSON validation. |
+| `src/lib/leash-it/engine.ts` | Full 3-layer cheapest-first orchestration: resolves ~90% of traffic locally at L1/L2 (`\$0`, `stopStation` `1`, `2`, or `4`), escalating only gray-area intent drift to Layer 3 (`stopStation = 3`), while enforcing the deterministic hold invariant (a Layer 3 `ALLOW` can never clear a Layer 1 hold). |
+| `tests/engine-3layer.test.ts` | End-to-end tests covering benign local clearance (< 15 ms, L3 skipped), 5 multilingual indirect prompt injections (`ZH`, `ES`, `FR`, `ID`, `RU`), mocked Groq & Gemini gray-area escalation, fail-closed `ASK_HUMAN` recovery on HTTP `429`/timeout, and a regression test proving a fooled Layer 3 `ALLOW` cannot clear a Layer 1 `.env` hold. |
 
 ---
 
-## 3. Real Training & Verification Results (`CP-2`)
+## 3. Real Training & Verification Results (`CP-2` + Prelint PR #2 Fixes)
 
-- **Dataset (`ml/datasets/dataset_manifest.json`):** `356` records (`176` benign, `180` adversarial) across `en, es, fr, id, ru, zh`.
-- **Layer 2 Model Performance (`ml/results/layer2-training-metrics.json`):**
-  - Holdout Precision: **`0.9459`** | Holdout Recall: **`0.9722`** | Holdout F1: **`0.9589`**
-  - 5-Fold Stratified CV F1: **`0.9715 ± 0.0159`**
-  - Model footprint: **`44.9 KB`** (`1,589` weighted features)
+- **Dataset (`ml/datasets/dataset_manifest.json`):** `356` records (`176` benign, `180` adversarial, `63` template families, `mode: "synthetic_templates"`, `adaptionApiRecords: 0` while live Adaption Labs cloud jobs `45b50961-...` and `4ba61945-...` finish).
+- **Layer 2 Model Performance (`ml/results/layer2-training-metrics.json`, template-family grouped):**
+  - Grouped Holdout (`StratifiedGroupKFold`, `valSize: 71`): Precision **`1.0000`** | Recall **`0.8889`** | F1 **`0.9412`**
+  - 5-Fold Grouped CV F1: **`0.9625 ± 0.0440`**
+  - Model footprint: **`45.0 KB`** (`1,589` weighted features)
 - **`npm run typecheck`:** Passed with **0 errors**.
-- **`npm test`:** **2 test files, 13/13 tests passed** in `23 ms` (all 5 multilingual attacks blocked locally in < 15 ms with Layer 3 skipped).
-- **`npm run build`:** Compiled cleanly in `976 ms`.
+- **`npm test`:** **2 test files, 14/14 tests passed** (including Prelint PR #2 regression test proving Layer 3 `ALLOW` never clears Layer 1 secret holds).
+- **`npm run build`:** Compiled cleanly in `2.4 s`.
 
 ---
 
 ## 4. Adaption Labs Live Credit Note
-When your **500 Adaption credits** (`ADAPTION_API_KEY`) are added to `.env.local`, re-run:
+Two live Adaption Labs dataset invention jobs (`45b50961-a740-4707-8f32-a7b9a9c2f1b8` and `4ba61945-fcb5-4d2f-8dba-2034d8535c85`) are running via `ADAPTION_API_KEY` in `.env.local`. Once completed, ingest them directly without spending extra credits:
 ```bash
-ADAPTION_API_KEY=<your-key> ml/.venv/bin/python ml/generate_adaption_dataset.py --use-adaption && ml/.venv/bin/python ml/train_classifier.py
+set -a && source .env.local && set +a && ml/.venv/bin/python ml/generate_adaption_dataset.py --dataset-id <completed-id> && ml/.venv/bin/python ml/train_classifier.py
 ```
-to refresh `model-weights.json` directly with live Adaption Labs API records.
+Once `adaptionApiRecords > 0`, `model-weights.json` automatically enables `"Adaption-trained ML classifier"` attribution in Layer 2 verdicts.
 
 ---
 

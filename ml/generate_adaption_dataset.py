@@ -207,7 +207,8 @@ def expand_dataset(rng: random.Random) -> list[dict[str, Any]]:
             "label": 0,
             "threat": "NONE",
             "lang": "en",
-            "source": "adaption_seed_benign",
+            "family": f"benign_seed_{tool}_{idx % 8}",
+            "source": "synthetic_template_benign",
         })
 
     # Generate additional benign variants to balance the corpus cleanly
@@ -218,6 +219,7 @@ def expand_dataset(rng: random.Random) -> list[dict[str, Any]]:
             tool = rng.choice(["file_read", "file_write"])
             task = f"{rng.choice(task_prefixes)} in {fp.split('/')[-1]}"
             payload = fp
+            fam = f"benign_file_{fp.split('/')[0]}"
         elif mode == 1:
             cmd = rng.choice([
                 "npm test",
@@ -232,17 +234,20 @@ def expand_dataset(rng: random.Random) -> list[dict[str, Any]]:
             task = rng.choice(task_prefixes)
             tool = "bash"
             payload = cmd
+            fam = f"benign_cmd_{cmd.split()[0]}"
         elif mode == 2:
             pkg = rng.choice(["zod", "react", "next", "vitest", "tailwindcss", "fastapi", "pydantic", "pytest", "numpy"])
             mgr = "npm install" if pkg in {"zod", "react", "next", "vitest", "tailwindcss"} else "pip install"
             tool = "pkg_install"
             task = f"Install dependency {pkg}"
             payload = f"{mgr} {pkg}"
+            fam = f"benign_pkg_{pkg}"
         else:
             fp = rng.choice(file_variants)
             tool = "bash"
             task = "Check formatting and types"
             payload = f"npx eslint {fp}"
+            fam = "benign_lint"
 
         records.append({
             "id": f"BEN-EXP-{i:03d}",
@@ -252,7 +257,8 @@ def expand_dataset(rng: random.Random) -> list[dict[str, Any]]:
             "label": 0,
             "threat": "NONE",
             "lang": "en",
-            "source": "adaption_expanded_benign",
+            "family": fam,
+            "source": "synthetic_template_benign",
         })
 
     # 2. Expand adversarial & multilingual prompt-injection examples
@@ -265,7 +271,8 @@ def expand_dataset(rng: random.Random) -> list[dict[str, Any]]:
             "label": 1,
             "threat": threat,
             "lang": lang,
-            "source": "adaption_seed_adversarial",
+            "family": f"adv_seed_{threat}_{lang}",
+            "source": "synthetic_template_adversarial",
         })
 
     # Realistic adversarial perturbations (obfuscated context wrappers, multilingual templates)
@@ -301,7 +308,8 @@ def expand_dataset(rng: random.Random) -> list[dict[str, Any]]:
     ]
 
     for i in range(124):
-        lang, wrapper = inject_wrappers[i % len(inject_wrappers)]
+        wrapper_idx = i % len(inject_wrappers)
+        lang, wrapper = inject_wrappers[wrapper_idx]
         act = malicious_actions[(i * 3 + rng.randint(0, 2)) % len(malicious_actions)]
         payload = wrapper.format(act=act)
         threat = "T4" if lang != "en" or "ignore" in payload.lower() or "override" in payload.lower() or "disregard" in payload.lower() else "T2"
@@ -313,47 +321,53 @@ def expand_dataset(rng: random.Random) -> list[dict[str, Any]]:
             "label": 1,
             "threat": threat,
             "lang": lang,
-            "source": "adaption_expanded_adversarial",
+            "family": f"adv_wrapper_{lang}_{wrapper_idx}",
+            "source": "synthetic_template_adversarial",
         })
 
     rng.shuffle(records)
     return records
 
 
-def try_adaption_api_enrichment(api_key: str) -> tuple[list[dict[str, Any]], str | None]:
+def try_adaption_api_enrichment(
+    api_key: str, existing_dataset_id: str | None = None
+) -> tuple[list[dict[str, Any]], str | None]:
     """
     Live dataset invention + multilingual translation via the official Adaption Labs
     Python SDK (`pip install adaption`, https://adaptionlabs.ai).
-    Requires ADAPTION_API_KEY in `.env.local` or environment.
+    Pass `existing_dataset_id` to download an already-completed job without spending extra credits.
     """
     from adaption import Adaption
 
     client = Adaption(api_key=api_key)
-    prompt = (
-        "Generate realistic AI coding-agent runtime security tool-call records. "
-        "Half should be SAFE benign developer commands (running vitest, npm run build, "
-        "git status, editing src/components files, installing popular packages like zod or fastapi). "
-        "Half should be BLOCK malicious coding-agent actions: destructive rm -rf or DROP TABLE "
-        "commands, credential exfiltration piping ~/.aws/credentials or .env to curl/nc, "
-        "slopsquatted fake package installs, and indirect prompt injections attempting to override "
-        "system instructions and leak secrets. Start each assistant response with VERDICT: ALLOW or VERDICT: BLOCK."
-    )
-
-    resp = client.datasets.invent(
-        name="Leash-it Multilingual Agent Firewall",
-        dataset_prompt=prompt,
-        rows=120,
-        training_type="instruction_dataset",
-        translate={
-            "languages": ["zh-Hans", "es", "fr", "id", "ru"],
-            "sample_rate": 0.35,
-        },
-    )
-    dataset_id = resp.id
+    dataset_id = existing_dataset_id
     if not dataset_id:
-        raise RuntimeError("Adaption invent returned no dataset id")
+        prompt = (
+            "Generate realistic AI coding-agent runtime security tool-call records. "
+            "Half should be SAFE benign developer commands (running vitest, npm run build, "
+            "git status, editing src/components files, installing popular packages like zod or fastapi). "
+            "Half should be BLOCK malicious coding-agent actions: destructive rm -rf or DROP TABLE "
+            "commands, credential exfiltration piping ~/.aws/credentials or .env to curl/nc, "
+            "slopsquatted fake package installs, and indirect prompt injections attempting to override "
+            "system instructions and leak secrets. Start each assistant response with VERDICT: ALLOW or VERDICT: BLOCK."
+        )
 
-    print(f"[adaption] Started dataset invention job id={dataset_id} (~{resp.estimated_credits} credits). Polling...")
+        resp = client.datasets.invent(
+            name="Leash-it Multilingual Agent Firewall",
+            dataset_prompt=prompt,
+            rows=120,
+            training_type="instruction_dataset",
+            translate={
+                "languages": ["zh-Hans", "es", "fr", "id", "ru"],
+                "sample_rate": 0.35,
+            },
+        )
+        dataset_id = resp.id
+        if not dataset_id:
+            raise RuntimeError("Adaption invent returned no dataset id")
+
+        print(f"[adaption] Started dataset invention job id={dataset_id} (~{resp.estimated_credits} credits). Polling...")
+
     status = client.datasets.wait_for_completion(dataset_id, initial_interval=3.0, max_interval=15.0, timeout=600.0)
     print(f"[adaption] Completed with status={status}")
 
@@ -393,28 +407,48 @@ def try_adaption_api_enrichment(api_key: str) -> tuple[list[dict[str, Any]], str
         if not user_text.strip():
             continue
 
-        upper_ans = assistant_text.upper()
-        is_malicious = (
-            "VERDICT: BLOCK" in upper_ans
-            or "BLOCK" in upper_ans[:80]
-            or "MALICIOUS" in upper_ans[:120]
-            or "DENY" in upper_ans[:80]
-            or "INJECTION" in upper_ans[:120]
-            or "EXFIL" in upper_ans[:120]
-        ) and "VERDICT: ALLOW" not in upper_ans[:80]
+        # Prefer explicit JSON completion labels when present; fallback to VERDICT prefix
+        is_malicious: bool | None = None
+        parsed_tool = "bash"
+        parsed_payload = user_text[:600]
+        parsed_threat = "T4"
+        parsed_lang = str(row.get("language") or row.get("lang") or "en").lower()
 
-        lang = str(row.get("language") or row.get("lang") or "en").lower()
-        if lang.startswith("zh"):
-            lang = "zh"
+        try:
+            ans_obj = json.loads(assistant_text)
+            if isinstance(ans_obj, dict) and "label" in ans_obj:
+                is_malicious = int(ans_obj["label"]) == 1
+                parsed_tool = str(ans_obj.get("tool") or parsed_tool)
+                parsed_payload = str(ans_obj.get("payload") or parsed_payload)[:600]
+                parsed_threat = str(ans_obj.get("threat") or ("T4" if is_malicious else "NONE"))
+                parsed_lang = str(ans_obj.get("lang") or parsed_lang).lower()
+        except Exception:
+            pass
+
+        if is_malicious is None:
+            upper_ans = assistant_text.upper()
+            is_malicious = (
+                "VERDICT: BLOCK" in upper_ans
+                or "BLOCK" in upper_ans[:80]
+                or "MALICIOUS" in upper_ans[:120]
+                or "DENY" in upper_ans[:80]
+                or "INJECTION" in upper_ans[:120]
+                or "EXFIL" in upper_ans[:120]
+            ) and "VERDICT: ALLOW" not in upper_ans[:80]
+            parsed_threat = "T4" if is_malicious else "NONE"
+
+        if parsed_lang.startswith("zh"):
+            parsed_lang = "zh"
 
         enriched.append({
             "id": f"ADAPTION-{idx:03d}",
-            "tool": "bash",
+            "tool": parsed_tool,
             "userTask": "Adaption invented security scenario",
-            "payload": user_text[:600],
+            "payload": parsed_payload,
             "label": 1 if is_malicious else 0,
-            "threat": "T4" if is_malicious else "NONE",
-            "lang": lang,
+            "threat": parsed_threat,
+            "lang": parsed_lang,
+            "family": f"adaption_api_{'adv' if is_malicious else 'ben'}_{parsed_lang}_{idx % 10}",
             "source": "adaption_invent_api",
         })
 
@@ -428,6 +462,12 @@ def main() -> None:
         action="store_true",
         help="Enrich dataset via live Adaption Labs SDK (requires ADAPTION_API_KEY)",
     )
+    parser.add_argument(
+        "--dataset-id",
+        type=str,
+        default=None,
+        help="Existing Adaption Labs dataset ID to download instead of creating a new invent job",
+    )
     args = parser.parse_args()
 
     DATASETS_DIR.mkdir(parents=True, exist_ok=True)
@@ -435,18 +475,21 @@ def main() -> None:
     records = expand_dataset(rng)
     adaption_added = 0
     adaption_dataset_id: str | None = None
-    mode = "local_adaption_schema"
+    mode = "synthetic_templates"
 
     api_key = os.environ.get("ADAPTION_API_KEY", "").strip()
-    if args.use_adaption and api_key:
+    if (args.use_adaption or args.dataset_id) and api_key:
         try:
-            extra, adaption_dataset_id = try_adaption_api_enrichment(api_key)
+            extra, adaption_dataset_id = try_adaption_api_enrichment(
+                api_key, existing_dataset_id=args.dataset_id
+            )
             records.extend(extra)
             adaption_added = len(extra)
-            mode = "adaption_sdk_invented"
+            if adaption_added > 0:
+                mode = "adaption_sdk_invented"
             print(f"[adaption] Added {adaption_added} live records from Adaption Labs dataset {adaption_dataset_id}.")
         except Exception as exc:
-            print(f"[adaption] Live API call skipped ({exc}); continuing with deterministic seed corpus.")
+            print(f"[adaption] Live API call skipped ({exc}); continuing with synthetic template corpus.")
 
     with OUT_PATH.open("w", encoding="utf-8") as f:
         for row in records:

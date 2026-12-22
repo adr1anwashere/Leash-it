@@ -26,12 +26,13 @@ from typing import Any
 import numpy as np
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import f1_score, precision_score, recall_score
-from sklearn.model_selection import StratifiedKFold, train_test_split
+from sklearn.model_selection import StratifiedGroupKFold
 
 SEED = 42
 ROOT = Path(__file__).resolve().parent
 REPO_ROOT = ROOT.parent
 DATASET_PATH = ROOT / "datasets" / "train_corpus.jsonl"
+MANIFEST_PATH = ROOT / "datasets" / "dataset_manifest.json"
 EXPORT_PATH = REPO_ROOT / "src" / "lib" / "leash-it" / "layer2" / "model-weights.json"
 METRICS_PATH = ROOT / "results" / "layer2-training-metrics.json"
 
@@ -122,38 +123,40 @@ def load_dataset() -> tuple[list[str], np.ndarray, list[dict[str, Any]]]:
 def main() -> None:
     np.random.seed(SEED)
     texts, y, rows = load_dataset()
+    groups = np.array([str(r.get("family") or r.get("id")) for r in rows])
 
-    # 1. Holdout validation split (80/20 stratified)
-    X_train_txt, X_val_txt, y_train, y_val = train_test_split(
-        texts, y, test_size=0.2, stratify=y, random_state=SEED
-    )
-    X_train, val_vocab, val_idf = build_tfidf_matrix(X_train_txt)
-    X_val, _, _ = build_tfidf_matrix(X_val_txt, vocab=val_vocab, idf=val_idf)
+    manifest: dict[str, Any] = {}
+    if MANIFEST_PATH.exists():
+        manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+    dataset_mode = str(manifest.get("mode", "synthetic_templates"))
+    adaption_api_records = int(manifest.get("adaptionApiRecords", 0))
 
-    clf_val = LogisticRegression(C=4.0, max_iter=1000, random_state=SEED)
-    clf_val.fit(X_train, y_train)
-    preds = clf_val.predict(X_val)
-
-    holdout_metrics = {
-        "precision": round(float(precision_score(y_val, preds)), 4),
-        "recall": round(float(recall_score(y_val, preds)), 4),
-        "f1": round(float(f1_score(y_val, preds)), 4),
-        "valSize": int(len(y_val)),
-    }
-
-    # 2. 5-fold stratified CV on full dataset
-    skf = StratifiedKFold(n_splits=5, shuffle=True, random_state=SEED)
+    # 1. Group-aware 5-fold StratifiedGroupKFold by template family (prevents template leakage)
+    sgkf = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=SEED)
     cv_f1s: list[float] = []
-    for tr_idx, te_idx in skf.split(texts, y):
+    holdout_metrics: dict[str, Any] = {}
+
+    for fold_idx, (tr_idx, te_idx) in enumerate(sgkf.split(texts, y, groups)):
         tr_docs = [texts[i] for i in tr_idx]
         te_docs = [texts[i] for i in te_idx]
         X_tr, f_vocab, f_idf = build_tfidf_matrix(tr_docs)
         X_te, _, _ = build_tfidf_matrix(te_docs, vocab=f_vocab, idf=f_idf)
         m = LogisticRegression(C=4.0, max_iter=1000, random_state=SEED)
         m.fit(X_tr, y[tr_idx])
-        cv_f1s.append(float(f1_score(y[te_idx], m.predict(X_te))))
+        preds = m.predict(X_te)
+        fold_f1 = float(f1_score(y[te_idx], preds))
+        cv_f1s.append(fold_f1)
 
-    # 3. Train final production model on 100% of corpus & export compact JSON weights
+        if fold_idx == 0:
+            holdout_metrics = {
+                "precision": round(float(precision_score(y[te_idx], preds)), 4),
+                "recall": round(float(recall_score(y[te_idx], preds)), 4),
+                "f1": round(fold_f1, 4),
+                "valSize": int(len(te_idx)),
+                "splitStrategy": "StratifiedGroupKFold(by=template_family)",
+            }
+
+    # 2. Train final production model on 100% of corpus & export compact JSON weights
     X_full, full_vocab, full_idf = build_tfidf_matrix(texts, max_features=1600)
     clf_full = LogisticRegression(C=4.0, max_iter=1000, random_state=SEED)
     clf_full.fit(X_full, y)
@@ -172,6 +175,8 @@ def main() -> None:
         "model": "tfidf-logreg-multilingual-v1",
         "trainedAt": datetime.now(timezone.utc).isoformat(),
         "seed": SEED,
+        "datasetMode": dataset_mode,
+        "adaptionApiRecords": adaption_api_records,
         "datasetSize": len(rows),
         "languages": sorted({str(r.get("lang", "en")) for r in rows}),
         "intercept": round(intercept, 6),
@@ -192,7 +197,10 @@ def main() -> None:
         json.dumps(
             {
                 "trainedAt": export_obj["trainedAt"],
+                "datasetMode": dataset_mode,
+                "adaptionApiRecords": adaption_api_records,
                 "datasetSize": len(rows),
+                "uniqueFamilies": int(len(set(groups))),
                 "featureCount": len(compact_terms),
                 "exportBytes": EXPORT_PATH.stat().st_size,
                 "holdout": holdout_metrics,
@@ -205,8 +213,9 @@ def main() -> None:
     )
 
     size_kb = EXPORT_PATH.stat().st_size / 1024.0
-    print(f"Holdout -> Precision: {holdout_metrics['precision']}, Recall: {holdout_metrics['recall']}, F1: {holdout_metrics['f1']}")
-    print(f"5-Fold CV F1: {export_obj['cvF1Mean']} +/- {round(float(np.std(cv_f1s)), 4)}")
+    print(f"Dataset mode: {dataset_mode} (adaptionApiRecords={adaption_api_records}, families={len(set(groups))})")
+    print(f"Grouped Holdout -> Precision: {holdout_metrics['precision']}, Recall: {holdout_metrics['recall']}, F1: {holdout_metrics['f1']}")
+    print(f"5-Fold Grouped CV F1: {export_obj['cvF1Mean']} +/- {round(float(np.std(cv_f1s)), 4)}")
     print(f"Exported {len(compact_terms)} weighted features ({size_kb:.1f} KB) -> {EXPORT_PATH}")
 
 
