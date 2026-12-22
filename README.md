@@ -2,7 +2,9 @@
 
 **A local-first, \$0 runtime firewall and multi-agent mission control for AI coding agents.**
 
-Built for **ForgeHacks December 2026** (`AI + Cybersecurity` Track).
+- **Live Zero-Login Demo:** https://leash-it-zeta.vercel.app/
+- **Mission Control Console:** https://leash-it-zeta.vercel.app/console
+- **Event:** ForgeHacks December 2026 (`AI + Cybersecurity` Track)
 
 ---
 
