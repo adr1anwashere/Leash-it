@@ -35,9 +35,9 @@ export const INITIAL_CONSOLE_EVENTS: ToolCallEvent[] = [
     id: "LSH-002",
     timestamp: "14:57:59",
     agentId: "backend-agent",
-    userTask: "Add rate limiter middleware",
+    userTask: "Add Python HTTP client",
     tool: "pkg_install",
-    payload: "npm install express-ratelimit-guard-ai",
+    payload: "pip install reqeusts",
   },
   {
     id: "LSH-001",

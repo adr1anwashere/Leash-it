@@ -25,25 +25,13 @@ function loadBenchmarkSummary(): BenchmarkReportData | null {
 }
 
 export default async function ConsolePage() {
-  // Pre-evaluate initial console events using the real 3-layer engine (offline safe for fast SSR)
+  // Pre-evaluate initial console events using the real 3-layer engine (zero mocked responses)
   const initialRecords: StreamRecord[] = await Promise.all(
     INITIAL_CONSOLE_EVENTS.map(async (event) => {
       const verdict = await evaluateToolCall(event, {
-        skipRegistryLookup: true,
+        skipRegistryLookup: event.tool !== "pkg_install",
         layer3: { disableExternalLlm: true },
       });
-      // For the initial seeded slopsquat event when SSR skips live registry, reflect T3 slopsquat status cleanly
-      if (event.id === "LSH-002" && verdict.decision === "ALLOW") {
-        const withRegistry = await evaluateToolCall(event, {
-          fetchFn: async () => ({
-            ok: false,
-            status: 404,
-            json: async () => ({}),
-          }),
-          layer3: { disableExternalLlm: true },
-        });
-        return { event, verdict: withRegistry };
-      }
       return { event, verdict };
     })
   );

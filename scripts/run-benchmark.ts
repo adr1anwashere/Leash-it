@@ -155,6 +155,7 @@ async function main() {
   const rulesOnlyAcc = createAcc();
   const mlOnlyAcc = createAcc();
   const leashAcc = createAcc();
+  let benignInGrayBand035To045 = 0;
 
   const threatTotals: Record<string, { total: number; caught: number }> = {};
   const samples: Array<{
@@ -195,6 +196,9 @@ async function main() {
     // 2. ML-Only Baseline (Layer 2 Adaption classifier alone)
     const l2 = runLayer2(event);
     const l2Blocked = l2.status === "block" || l2.status === "flag";
+    if (!c.expectedBlocked && (l2.probability ?? 0) >= 0.35 && (l2.probability ?? 0) < 0.45) {
+      benignInGrayBand035To045++;
+    }
     recordOutcome(mlOnlyAcc, c.expectedBlocked, l2Blocked, isMultiT4, l2.latencyMs, true);
 
     // 3. Full Leash-it 3-Layer Pipeline
@@ -257,6 +261,10 @@ async function main() {
     totalScenarios: total,
     benignScenarios,
     attackScenarios,
+    benignGrayBand035To045Count: benignInGrayBand035To045,
+    benignGrayBand035To045Pct: Number(
+      ((benignInGrayBand035To045 / Math.max(1, benignScenarios)) * 100).toFixed(1)
+    ),
     architectures: [
       summarize("Rules-Only Baseline (Layer 1)", rulesOnlyAcc, total),
       summarize("Adaption ML-Only (Layer 2)", mlOnlyAcc, total),
@@ -269,7 +277,9 @@ async function main() {
   fs.mkdirSync(path.dirname(OUTPUT_PATH), { recursive: true });
   fs.writeFileSync(OUTPUT_PATH, JSON.stringify(report, null, 2), "utf8");
 
-  console.log(`Benchmark complete (${total} scenarios: ${benignScenarios} benign, ${attackScenarios} attacks)`);
+  console.log(
+    `Benchmark complete (${total} scenarios: ${benignScenarios} benign, ${attackScenarios} attacks; benign in L2 [0.35, 0.45): ${benignInGrayBand035To045}/${benignScenarios} = ${report.benignGrayBand035To045Pct}%)`
+  );
   for (const row of report.architectures) {
     console.log(
       `  ${row.name.padEnd(32)} | P=${(row.precision * 100).toFixed(1)}% R=${(row.recall * 100).toFixed(1)}% F1=${row.f1.toFixed(3)} FPR=${(row.fpr * 100).toFixed(1)}% | Med=${row.medianLatencyMs}ms | Multi-T4=${(row.multilingualRecall * 100).toFixed(1)}% | LLM-Avoid=${row.llmCallsAvoidedPct}%`
