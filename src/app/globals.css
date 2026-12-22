@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+/* Calm Enamel Transit Interlock — Dual-Mode Tokens (DESIGN.md) */
+:root,
+[data-theme="light"] {
+  --bg: #f3f5f8;
+  --surface: #ffffff;
+  --surface-alt: #ebf0f5;
+  --well: #e5ebf2;
+  --hover: #eef3f8;
+  --selected: rgba(43, 100, 150, 0.08);
+  --border: #d1dbe5;
+  --border-strong: #b0c0d1;
+  --ink: #131d2b;
+  --ink-2: #425268;
+  --ink-3: #5a6b82;
+  --secondary: #2b6496;
+  --secondary-hover: #22517a;
+  --secondary-fg: #ffffff;
+  --secondary-soft: rgba(43, 100, 150, 0.1);
+  --secondary-border: rgba(43, 100, 150, 0.32);
+  --allow: #24725a;
+  --allow-soft: rgba(36, 114, 90, 0.1);
+  --allow-border: rgba(36, 114, 90, 0.3);
+  --ask: #7e4e0e;
+  --ask-soft: rgba(126, 78, 14, 0.11);
+  --ask-border: rgba(126, 78, 14, 0.34);
+  --block: #ad3342;
+  --block-soft: rgba(173, 51, 66, 0.1);
+  --block-border: rgba(173, 51, 66, 0.3);
+  --track-idle: #c4d0dd;
+  --station-fill: #ffffff;
+}
+
+[data-theme="dark"] {
+  --bg: #0e1522;
+  --surface: #141e2f;
+  --surface-alt: #101928;
+  --well: #0a101b;
+  --hover: #19253a;
+  --selected: rgba(106, 167, 220, 0.1);
+  --border: #233249;
+  --border-strong: #354a6b;
+  --ink: #ecf1f7;
+  --ink-2: #a6b5c9;
+  --ink-3: #8093ac;
+  --secondary: #6aa7dc;
+  --secondary-hover: #83b8e6;
+  --secondary-fg: #0a101b;
+  --secondary-soft: rgba(106, 167, 220, 0.13);
+  --secondary-border: rgba(106, 167, 220, 0.35);
+  --allow: #55b899;
+  --allow-soft: rgba(85, 184, 153, 0.13);
+  --allow-border: rgba(85, 184, 153, 0.32);
+  --ask: #deb05b;
+  --ask-soft: rgba(222, 176, 91, 0.13);
+  --ask-border: rgba(222, 176, 91, 0.34);
+  --block: #e07580;
+  --block-soft: rgba(224, 117, 128, 0.13);
+  --block-border: rgba(224, 117, 128, 0.34);
+  --track-idle: #2a3b56;
+  --station-fill: #101928;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, sans-serif;
+  text-underline-offset: 3px;
+}
+
+::selection {
+  background-color: var(--secondary-soft);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--secondary);
+  outline-offset: 2px;
+}
+
+.mono-num {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    "Liberation Mono", monospace;
+  font-variant-numeric: tabular-nums;
+}
