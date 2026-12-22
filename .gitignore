@@ -1,0 +1,50 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Next.js / Build outputs
+.next/
+out/
+dist/
+build/
+coverage/
+
+# Environment & Secrets (NEVER commit)
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# Local audit logs
+.leash-it/
+audit.jsonl
+
+# Python ML virtualenv & caches
+ml/.venv/
+ml/__pycache__/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+
+# Impeccable local/transient artifacts (keep PRODUCT.md, DESIGN.md, .impeccable/surfaces/)
+.impeccable/config.local.json
+.impeccable/mocks/
+.impeccable/reference/
+.impeccable/review/
+.impeccable/build/
+
+# Local AI agent harness skill installs (avoid bloating public repo)
+.agent/
+.claude/
+.gemini/
+.hermes/
+.kiro/
+.opencode/
+
+# OS & Editor noise
+.DS_Store
+*.swp
+.vscode/
+.idea/
