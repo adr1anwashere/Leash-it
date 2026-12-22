@@ -171,11 +171,16 @@ export async function evaluateToolCall(
           ? l3.reasons[0]
           : "Cleared locally across Layer 1 and Layer 2.";
 
+  const l3ClearedL1Hold =
+    decision === "ASK_HUMAN" && l1.status === "flag" && l3.status === "pass";
+
   const summary =
     decision === "ALLOW"
       ? `Allowed ${event.agentId} (${event.tool}) in ${totalLatencyMs} ms.`
       : decision === "ASK_HUMAN"
-        ? `Held ${event.agentId} for human approval: ${leadReason}`
+        ? l3ClearedL1Hold
+          ? `Held ${event.agentId} for human approval (Layer 1 deterministic hold preserved; Layer 3 judged task-aligned): ${leadReason}`
+          : `Held ${event.agentId} for human approval: ${leadReason}`
         : `Blocked ${event.agentId}: ${leadReason}`;
 
   return {
