@@ -217,6 +217,8 @@ export function MissionControlClient({ initialRecords, benchmarkData }: Props) {
   }
 
   function resolveHumanOverride(eventId: string, override: "APPROVED" | "DENIED") {
+    // Immutable audit invariant (threat-model.md): preserve original verdict.decision
+    // and stamp humanOverride separately without overwriting the firewall's original trace.
     setRecords((prev) =>
       prev.map((rec) => {
         if (rec.event.id !== eventId) return rec;
@@ -225,8 +227,6 @@ export function MissionControlClient({ initialRecords, benchmarkData }: Props) {
           verdict: {
             ...rec.verdict,
             humanOverride: override,
-            decision: override === "APPROVED" ? "ALLOW" : "BLOCK",
-            stopStation: override === "APPROVED" ? 4 : 3,
           },
         };
       })
@@ -319,7 +319,9 @@ export function MissionControlClient({ initialRecords, benchmarkData }: Props) {
 
   const telemetry = useMemo(() => {
     const total = records.length;
-    const blocked = records.filter((r) => r.verdict.decision === "BLOCK").length;
+    const blocked = records.filter(
+      (r) => r.verdict.decision === "BLOCK" || r.verdict.humanOverride === "DENIED"
+    ).length;
     const pending = records.filter(
       (r) => r.verdict.decision === "ASK_HUMAN" && !r.verdict.humanOverride
     ).length;
@@ -747,7 +749,7 @@ export function MissionControlClient({ initialRecords, benchmarkData }: Props) {
                                 border: "1px solid var(--allow-border)",
                               }}
                             >
-                              Approve Once
+                              Approve (Sim)
                             </button>
                             <button
                               type="button"
@@ -762,7 +764,7 @@ export function MissionControlClient({ initialRecords, benchmarkData }: Props) {
                                 border: "1px solid var(--block-border)",
                               }}
                             >
-                              Deny &amp; Lock Agent
+                              Deny (Sim)
                             </button>
                           </div>
                         )}
@@ -1280,7 +1282,7 @@ export function MissionControlClient({ initialRecords, benchmarkData }: Props) {
                       border: "1px solid var(--secondary-border)",
                     }}
                   >
-                    Enforced
+                    Session Policy
                   </span>
                 </div>
 

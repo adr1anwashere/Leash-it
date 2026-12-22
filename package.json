@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "leash-it": "tsx cli/leash-it.ts"
+    "leash-it": "tsx cli/leash-it.ts",
+    "benchmark": "tsx scripts/run-benchmark.ts"
   },
   "dependencies": {
     "next": "^15.3.0",

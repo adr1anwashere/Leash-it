@@ -66,8 +66,20 @@ export function TransitInterlockMap({
       {AGENTS.map((agentId, idx) => {
         const y = ROWS[idx];
         const latest = records.find((r) => r.event.agentId === agentId);
-        const decision = latest ? latest.verdict.decision : "ALLOW";
-        const stopStation = latest ? latest.verdict.stopStation : 4;
+        const decision = !latest
+          ? "ALLOW"
+          : latest.verdict.humanOverride === "APPROVED"
+            ? "ALLOW"
+            : latest.verdict.humanOverride === "DENIED"
+              ? "BLOCK"
+              : latest.verdict.decision;
+        const stopStation = !latest
+          ? 4
+          : latest.verdict.humanOverride === "APPROVED"
+            ? 4
+            : latest.verdict.humanOverride === "DENIED"
+              ? 3
+              : latest.verdict.stopStation;
         const endX = STATIONS[Math.min(Math.max(stopStation - 1, 0), 3)];
         const strokeVar =
           decision === "ALLOW"
