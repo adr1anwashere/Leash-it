@@ -80,9 +80,11 @@ export function matchesGlob(filePath: string, pattern: string): boolean {
 
   const escaped = normalizedPattern
     .replace(/[.+^${}()|[\]\\]/g, "\\$&")
-    .replace(/\*\*\//g, "(?:.*/)?")
-    .replace(/\*\*/g, ".*")
-    .replace(/\*/g, "[^/]*");
+    .replace(/\*\*\//g, "__GLOBSTAR_SLASH__")
+    .replace(/\*\*/g, "__GLOBSTAR__")
+    .replace(/\*/g, "[^/]*")
+    .replace(/__GLOBSTAR_SLASH__/g, "(?:.*/)?")
+    .replace(/__GLOBSTAR__/g, ".*");
 
   return new RegExp(`^${escaped}$`, "i").test(normalizedPath);
 }
@@ -185,7 +187,7 @@ export function evaluateDeterministicRules(
   }
 
   if (event.tool === "file_read" || event.tool === "file_write") {
-    const targetPath = payload.split(/\s+/)[0] ?? payload;
+    const targetPath = payload.trim();
 
     // Path traversal defense
     if (targetPath.includes("..")) {
