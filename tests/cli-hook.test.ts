@@ -103,4 +103,40 @@ describe("Leash-it Local CLI PreToolUse Hook", () => {
     expect(fs.existsSync(auditFile)).toBe(true);
     expect(fs.readFileSync(auditFile, "utf8")).toContain('"decision":"BLOCK"');
   });
+
+  it("returns native PreToolUse permissionDecision='ask' (exit 0) for ASK_HUMAN holds so users can approve once", () => {
+    const auditFile = createTempAuditFile();
+    const res = spawnSync(TSX_BIN, [CLI_PATH, "hook", "--offline"], {
+      input: JSON.stringify({
+        tool_name: "Read",
+        tool_input: { file_path: "config/billing.env" },
+        agent_id: "frontend-agent",
+        user_task: "Fix navbar button padding",
+      }),
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        LEASH_IT_AUDIT_FILE: auditFile,
+      },
+    });
+
+    expect(res.status).toBe(0);
+    const out = JSON.parse(res.stdout.trim()) as {
+      decision: string;
+      hookSpecificOutput?: { permissionDecision?: string };
+    };
+    expect(out.decision).toBe("ASK_HUMAN");
+    expect(out.hookSpecificOutput?.permissionDecision).toBe("ask");
+    expect(fs.readFileSync(auditFile, "utf8")).toContain('"decision":"ASK_HUMAN"');
+  });
+
+  it("prints absolute paths in `init` so the hook works from any repository", () => {
+    const res = spawnSync(TSX_BIN, [CLI_PATH, "init"], {
+      encoding: "utf8",
+    });
+
+    expect(res.status).toBe(0);
+    expect(res.stdout).toContain(CLI_PATH);
+    expect(res.stdout).toContain(TSX_BIN);
+  });
 });

@@ -1,6 +1,6 @@
 # Documentation — Phase 4: Landing Page, Mission Control UI & Live Judge Playground
 
-> **Phase:** Phase 4 (`CP-4` / PR #4)  
+> **Phase:** Phase 4 (`CP-4` / PR #5)  
 > **Date:** December 22, 2026 (GMT+7)  
 > **Branch:** `feat/phase-4-mission-control-ui`  
 > **Status:** Complete & Verified (All Phase Gate Checks Passing)
@@ -29,13 +29,13 @@ Implement the production Next.js two-route SaaS experience (`/` Landing Page →
 ## 3. Verification Output (Phase Gate `CP-4`)
 
 - **`npm run typecheck`:** Passed with **0 errors**.
-- **`npm test`:** **3 test files, 17/17 tests passed**.
-- **`npm run build`:** Compiled cleanly in `1.88 s`; `/` (Landing), `/console` (Mission Control), and `/api/inspect` (Serverless API) all built cleanly with zero native binaries.
+- **`npm test`:** **3 test files, 20/20 tests passed** (including Prelint PR #4 CLI fixes: native `permissionDecision: "ask"` prompt for `ASK_HUMAN` holds and absolute-path `leash-it init` config).
+- **`npm run build`:** Compiled cleanly; `/` (Landing), `/console` (Mission Control), and `/api/inspect` (Serverless API) all built cleanly with zero native binaries.
 
 ---
 
 ## 4. Next Phase
-Proceeding to **Phase 5 (`feat/phase-5-benchmark-and-docs` — PR #5)**:
+Proceeding to **Phase 5 (`feat/phase-5-benchmark-and-docs` — PR #6)**:
 - Build `ml/datasets/benchmark_100.jsonl` (120 diverse labeled benign + `T1`–`T6` + multilingual test cases).
 - Run a real reproducible evaluation harness (`scripts/run-benchmark.ts`) executing the actual TypeScript 3-layer engine against **Rules-Only Baseline**, **LLM-Only Baseline (calibrated latency/recall comparison)**, and **Leash-it 3-Layer + Adaption**, writing `ml/results/benchmark-summary.json` directly consumed by `/console?tab=benchmarks` and `/api/benchmark`.
 - Write publication-grade `README.md` with Mermaid architecture diagram, real benchmark tables, Adaption/Vixentio/Prelint highlights, and 3-step CLI quickstart.

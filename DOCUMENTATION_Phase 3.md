@@ -43,7 +43,7 @@ npm run leash-it -- init
 ---
 
 ## 5. Next Phase
-Proceeding to **Phase 4 (`feat/phase-4-mission-control-ui` — PR #4)**:
+Proceeding to **Phase 4 (`feat/phase-4-mission-control-ui` — PR #5)**:
 - Live `/api/inspect` Next.js API route calling `evaluateToolCall()`.
 - Preloaded multi-agent attack scenarios (`src/lib/leash-it/scenarios.ts`).
 - Production Next.js **Calm Enamel Transit Interlock** dual-mode Light & Dark UI (`/` Landing Page + `/console` Mission Control with live 3-Agent Firewall Interlock SVG, Interception Stream with Approve/Deny, 3-Layer Inspection Trace, Interactive Inspector, Per-Agent Policy Editor, and inline collapsible CLI Hook drawer).

@@ -463,9 +463,10 @@ export function MissionControlClient({ initialRecords, benchmarkData }: Props) {
                   Claude Code / Gemini CLI PreToolUse Hook
                 </div>
                 <p className="text-xs leading-relaxed" style={{ color: "var(--ink-2)" }}>
-                  Add to <code className="mono-num">.claude/settings.json</code> to
-                  intercept Bash, Write, Edit, and Read calls locally and log to{" "}
-                  <code className="mono-num">~/.leash-it/audit.jsonl</code>.
+                  Run <code className="mono-num">npm run leash-it -- init</code> to
+                  print an absolute-path <code className="mono-num">.claude/settings.json</code>{" "}
+                  hook snippet usable in any repository (logs to{" "}
+                  <code className="mono-num">~/.leash-it/audit.jsonl</code>).
                 </p>
               </div>
               <pre
@@ -476,7 +477,7 @@ export function MissionControlClient({ initialRecords, benchmarkData }: Props) {
                   color: "var(--ink)",
                 }}
               >
-                {`{"hooks":{"PreToolUse":[{"matcher":"Bash|Write|Edit|Read","hooks":[{"type":"command","command":"npx tsx cli/leash-it.ts hook"}]}]}}`}
+                {`{"hooks":{"PreToolUse":[{"matcher":"Bash|Write|Edit|Read","hooks":[{"type":"command","command":"\\"/abs/path/to/leash-it/node_modules/.bin/tsx\\" \\"/abs/path/to/leash-it/cli/leash-it.ts\\" hook"}]}]}}`}
               </pre>
               <button
                 type="button"

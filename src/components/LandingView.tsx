@@ -360,7 +360,7 @@ export function LandingView() {
               Multilingual Threat Classifier
             </h2>
             <p className="text-xs leading-relaxed" style={{ color: "var(--ink-2)" }}>
-              Trained on benign workflows, indirect prompt injections, and non-English attacks generated with Adaption Labs. Runs purely in TypeScript from 45 KB JSON weights on CPU.
+              Trained on benign workflows, indirect prompt injections, and non-English attacks generated with Adaption Labs. Runs purely in TypeScript from 43 KB JSON weights on CPU.
             </p>
           </div>
 
