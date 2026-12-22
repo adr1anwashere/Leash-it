@@ -4,8 +4,8 @@ import Link from "next/link";
 import React, { useState } from "react";
 import {
   ArrowRightIcon,
+  LeashItLogo,
   PlayIcon,
-  ShieldCheckIcon,
 } from "./Icons";
 import { ThemeToggle } from "./ThemeToggle";
 import { HighlightedPayload, VerdictBadge } from "./VerdictBadge";
@@ -83,7 +83,7 @@ export function LandingView() {
                 color: "var(--secondary)",
               }}
             >
-              <ShieldCheckIcon />
+              <LeashItLogo size={18} />
             </span>
             <span>Leash-it</span>
           </Link>

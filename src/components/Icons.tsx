@@ -1,5 +1,62 @@
 import React from "react";
 
+export function LeashItLogo({
+  size = 18,
+  className = "",
+}: {
+  size?: number;
+  className?: string;
+}) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 32 32"
+      fill="none"
+      className={className}
+      aria-hidden="true"
+    >
+      {/* Operator leash handle loop */}
+      <rect
+        x="4.5"
+        y="5"
+        width="9.5"
+        height="5.5"
+        rx="2.75"
+        stroke="currentColor"
+        strokeWidth="2.3"
+      />
+      {/* Geometric 'L' tether cord */}
+      <path
+        d="M9.25 10.5V20C9.25 21.8 10.7 23.25 12.5 23.25H17.6"
+        stroke="currentColor"
+        strokeWidth="2.3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      {/* Locking swivel clasp */}
+      <line
+        x1="15.2"
+        y1="20.7"
+        x2="15.2"
+        y2="25.8"
+        stroke="currentColor"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+      />
+      {/* Agent collar ring + core node */}
+      <circle
+        cx="22.5"
+        cy="23.25"
+        r="4.6"
+        stroke="currentColor"
+        strokeWidth="2.3"
+      />
+      <circle cx="22.5" cy="23.25" r="1.8" fill="currentColor" />
+    </svg>
+  );
+}
+
 export function ShieldCheckIcon({ className = "" }: { className?: string }) {
   return (
     <svg

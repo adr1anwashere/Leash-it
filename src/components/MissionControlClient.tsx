@@ -14,8 +14,8 @@ import {
 import {
   ArrowLeftIcon,
   DownloadIcon,
+  LeashItLogo,
   PlayIcon,
-  ShieldCheckIcon,
   TerminalIcon,
 } from "./Icons";
 import { ThemeToggle } from "./ThemeToggle";
@@ -370,8 +370,15 @@ export function MissionControlClient({ initialRecords, benchmarkData }: Props) {
               /
             </span>
             <div className="flex items-center gap-2 min-w-0">
-              <span style={{ color: "var(--secondary)" }}>
-                <ShieldCheckIcon />
+              <span
+                className="w-6 h-6 rounded-md flex items-center justify-center shrink-0"
+                style={{
+                  backgroundColor: "var(--secondary-soft)",
+                  border: "1px solid var(--secondary-border)",
+                  color: "var(--secondary)",
+                }}
+              >
+                <LeashItLogo size={15} />
               </span>
               <span
                 className="font-semibold text-sm whitespace-nowrap"
