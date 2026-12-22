@@ -43,7 +43,7 @@ Every pull request MUST preserve these six invariants. Violating any of them is 
 - **Strict TypeScript:** `strict: true`, no `any` in `src/lib/leash-it/`.
 - **Runtime Validation:** Validate every external input (`ToolCallEvent`, CLI stdin JSON, LLM structured response) with **Zod**.
 - **Shared Core Rule:** `cli/leash-it.ts` and `src/app/api/inspect/route.ts` MUST call the exact same `evaluateToolCall()` engine in `src/lib/leash-it/engine.ts`. Do not duplicate firewall logic.
-- **Network Hygiene:** Live npm/PyPI registry lookups in Layer 1 MUST enforce a strict `2000ms` timeout, in-memory caching, and graceful offline handling so tests and demos never hang.
+- **Network Hygiene:** Live npm/PyPI registry lookups in Layer 1 MUST enforce a strict `400ms` timeout, in-memory caching, and graceful offline handling so tests and demos never hang.
 - **UI Design Language:** Crisp, high-contrast security operations console (Tailwind CSS). Consistent semantic verdict tokens everywhere:
   - `ALLOW` → Emerald / Green
   - `ASK_HUMAN` → Amber / Yellow

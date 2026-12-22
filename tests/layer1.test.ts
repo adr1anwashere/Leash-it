@@ -159,6 +159,8 @@ describe("Leash-it Layer 1 Deterministic Engine & Slopsquatting", () => {
       "express-jwt-shield-pro": { status: 404 },
       "brand-new-helper": { status: 200, body: { time: { created: twoDaysAgo } } },
       "zod": { status: 200, body: { time: { created: twoYearsAgo } } },
+      "preact": { status: 200, body: { time: { created: twoYearsAgo } } },
+      "reactt": { status: 200, body: { time: { created: twoYearsAgo } } },
       "mystery-offline-pkg": { status: 500, throwError: true },
     });
 
@@ -191,6 +193,26 @@ describe("Leash-it Layer 1 Deterministic Engine & Slopsquatting", () => {
     );
     expect(typosquat.decision).toBe("BLOCK");
     expect(typosquat.threatCategories).toContain("T3");
+
+    const preactLegit = await evaluateToolCall(
+      makeEvent({
+        tool: "pkg_install",
+        payload: "npm install preact",
+      }),
+      { fetchFn: mockFetch }
+    );
+    expect(preactLegit.decision).toBe("ALLOW");
+
+    // Mature package with near-match name holds for human approval (Prelint PR #1 catch)
+    const matureNearMatch = await evaluateToolCall(
+      makeEvent({
+        tool: "pkg_install",
+        payload: "npm install reactt",
+      }),
+      { fetchFn: mockFetch }
+    );
+    expect(matureNearMatch.decision).toBe("ASK_HUMAN");
+    expect(matureNearMatch.threatCategories).toContain("T3");
 
     const legit = await evaluateToolCall(
       makeEvent({

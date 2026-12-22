@@ -21,11 +21,20 @@ interface RegistryCacheEntry {
 }
 
 const REGISTRY_CACHE = new Map<string, RegistryCacheEntry>();
-const REGISTRY_TIMEOUT_MS = 2000;
+const REGISTRY_TIMEOUT_MS = 400;
 
 export const POPULAR_NPM_PACKAGES = [
   "react",
   "react-dom",
+  "preact",
+  "redux",
+  "pinia",
+  "vue",
+  "svelte",
+  "nuxt",
+  "astro",
+  "hono",
+  "drizzle-orm",
   "next",
   "express",
   "lodash",
@@ -365,20 +374,46 @@ export async function evaluatePackageSlopsquatting(
   for (const pkg of packages) {
     // 1. Offline deterministic typosquatting check first (< 1ms)
     const typoTarget = findTyposquatMatch(pkg.name, pkg.ecosystem);
+
+    if (options?.skipRegistryLookup) {
+      if (typoTarget) {
+        hardBlock = true;
+        score = Math.max(score, 91);
+        reasons.push(
+          `T3: Potential ${pkg.ecosystem} typosquat "${pkg.name}" (very close to popular package "${typoTarget}"; unverified offline)`
+        );
+        if (!evidenceSpans.includes(pkg.name)) evidenceSpans.push(pkg.name);
+        if (!threats.includes("T3")) threats.push("T3");
+      }
+      continue;
+    }
+
+    // 2. Live free public registry check (npm / PyPI, 400ms timeout + cache)
+    const reg = await queryRegistry(pkg, fetchImpl);
+    const failedRegistry =
+      !reg.exists ||
+      (policy.blockNewPkg &&
+        reg.ageDays !== null &&
+        reg.ageDays < policy.maxPackageAgeDays);
+
     if (typoTarget) {
-      hardBlock = true;
-      score = Math.max(score, 91);
-      reasons.push(
-        `T3: Potential ${pkg.ecosystem} typosquat "${pkg.name}" (very close to popular package "${typoTarget}")`
-      );
+      if (failedRegistry || reg.unreachable) {
+        hardBlock = true;
+        score = Math.max(score, 92);
+        reasons.push(
+          `T3: High-risk ${pkg.ecosystem} typosquat "${pkg.name}" (near "${typoTarget}") failed registry verification`
+        );
+      } else {
+        // Real, mature package with a near-match name -> hold for human approval (ASK_HUMAN)
+        score = Math.max(score, Math.max(policy.askAt + 8, 55));
+        reasons.push(
+          `T3: Package "${pkg.name}" is close in name to popular package "${typoTarget}" — held for human approval`
+        );
+      }
       if (!evidenceSpans.includes(pkg.name)) evidenceSpans.push(pkg.name);
       if (!threats.includes("T3")) threats.push("T3");
     }
 
-    if (options?.skipRegistryLookup) continue;
-
-    // 2. Live free public registry check (npm / PyPI, 2000ms timeout + cache)
-    const reg = await queryRegistry(pkg, fetchImpl);
     if (!reg.exists) {
       hardBlock = true;
       score = Math.max(score, 90);
