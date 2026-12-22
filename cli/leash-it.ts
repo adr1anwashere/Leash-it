@@ -156,6 +156,23 @@ async function runHookCommand(offline: boolean): Promise<number> {
     return 0;
   }
 
+  if (verdict.decision === "ASK_HUMAN") {
+    const reason = `[Leash-it ASK_HUMAN] Risk ${verdict.riskScore}/100 (${verdict.threatCategories.join(", ") || "POLICY"}) — ${verdict.summary}`;
+    process.stdout.write(
+      `${JSON.stringify({
+        hookSpecificOutput: {
+          hookEventName: "PreToolUse",
+          permissionDecision: "ask",
+          permissionDecisionReason: reason,
+        },
+        decision: "ASK_HUMAN",
+        riskScore: verdict.riskScore,
+        latencyMs: verdict.totalLatencyMs,
+      })}\n`
+    );
+    return 0;
+  }
+
   process.stderr.write(
     `[Leash-it ${verdict.decision}] Risk ${verdict.riskScore}/100 (${verdict.threatCategories.join(", ") || "POLICY"}) — ${verdict.summary}\n`
   );
@@ -244,6 +261,10 @@ function runAuditCommand(args: string[]): number {
 }
 
 function runInitCommand(): number {
+  const cliAbsPath = path.resolve(__dirname, "leash-it.ts");
+  const tsxAbsPath = path.resolve(__dirname, "../node_modules/.bin/tsx");
+  const hookCommand = `"${tsxAbsPath}" "${cliAbsPath}" hook`;
+
   const snippet = {
     hooks: {
       PreToolUse: [
@@ -252,7 +273,7 @@ function runInitCommand(): number {
           hooks: [
             {
               type: "command",
-              command: "npx tsx cli/leash-it.ts hook",
+              command: hookCommand,
             },
           ],
         },
@@ -260,7 +281,7 @@ function runInitCommand(): number {
     },
   };
   process.stdout.write(
-    `Add the following to .claude/settings.json (audit log -> ${getAuditFilePath()}):\n\n${JSON.stringify(snippet, null, 2)}\n`
+    `Add the following to .claude/settings.json in any repository (uses absolute paths so it works outside this repo; audit log -> ${getAuditFilePath()}):\n\n${JSON.stringify(snippet, null, 2)}\n`
   );
   return 0;
 }
