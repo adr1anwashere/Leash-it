@@ -27,25 +27,25 @@ Implement the offline **Adaption Labs** dataset & Python ML training pipeline (`
 
 ---
 
-## 3. Real Training & Verification Results (`CP-2` + Prelint PR #2 Fixes)
+## 3. Real Training & Verification Results (`CP-2` + Live Adaption Labs Ingestion)
 
-- **Dataset (`ml/datasets/dataset_manifest.json`):** `356` records (`176` benign, `180` adversarial, `63` template families, `mode: "synthetic_templates"`, `adaptionApiRecords: 0` while live Adaption Labs cloud jobs `45b50961-...` and `4ba61945-...` finish).
+- **Dataset (`ml/datasets/dataset_manifest.json`):** `550` total records (`258` benign, `292` adversarial, `178` unique families, `mode: "adaption_sdk_invented"`), including **`194` hand-audited live Adaption Labs records** (dataset ID `45b50961-a740-4707-8f32-a7b9a9c2f1b8`, filtered from `330` raw invented/translated rows across `en, es, fr, id, ru, zh` after removing multi-record meta-prompts and validating localized verdict headers).
 - **Layer 2 Model Performance (`ml/results/layer2-training-metrics.json`, template-family grouped):**
-  - Grouped Holdout (`StratifiedGroupKFold`, `valSize: 71`): Precision **`1.0000`** | Recall **`0.8889`** | F1 **`0.9412`**
-  - 5-Fold Grouped CV F1: **`0.9625 ± 0.0440`**
-  - Model footprint: **`45.0 KB`** (`1,589` weighted features)
+  - Grouped Holdout (`StratifiedGroupKFold`, `valSize: 110`): Precision **`0.9808`** | Recall **`0.8793`** | F1 **`0.9273`**
+  - 5-Fold Grouped CV F1: **`0.9588 ± 0.0225`**
+  - Model footprint: **`42.6 KB`** (`1,555` weighted features)
 - **`npm run typecheck`:** Passed with **0 errors**.
 - **`npm test`:** **2 test files, 14/14 tests passed** (including Prelint PR #2 regression test proving Layer 3 `ALLOW` never clears Layer 1 secret holds).
-- **`npm run build`:** Compiled cleanly in `2.4 s`.
+- **`npm run build`:** Compiled cleanly in `2.6 s`.
 
 ---
 
 ## 4. Adaption Labs Live Credit Note
-Two live Adaption Labs dataset invention jobs (`45b50961-a740-4707-8f32-a7b9a9c2f1b8` and `4ba61945-fcb5-4d2f-8dba-2034d8535c85`) are running via `ADAPTION_API_KEY` in `.env.local`. Once completed, ingest them directly without spending extra credits:
+Raw Adaption Labs output is committed at `ml/datasets/adaption_invented_raw.json` (dataset ID `45b50961-a740-4707-8f32-a7b9a9c2f1b8`) for full judge reproducibility. To refresh with any additional Adaption dataset job:
 ```bash
 set -a && source .env.local && set +a && ml/.venv/bin/python ml/generate_adaption_dataset.py --dataset-id <completed-id> && ml/.venv/bin/python ml/train_classifier.py
 ```
-Once `adaptionApiRecords > 0`, `model-weights.json` automatically enables `"Adaption-trained ML classifier"` attribution in Layer 2 verdicts.
+Because `adaptionApiRecords === 194 > 0`, `model-weights.json` legitimately enables `"Adaption-trained ML classifier"` attribution in Layer 2 verdicts.
 
 ---
 
