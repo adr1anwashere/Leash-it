@@ -81,7 +81,8 @@ Before declaring any phase checkpoint (`CP-0` through `CP-6` in `Blueprint.md`) 
 3. **Production build:** `npm run build` succeeds cleanly (validating Vercel compatibility).
 4. **No leaked secrets:** Verify `.env*` files are gitignored and no API keys appear in git diff.
 5. **Spec alignment:** Diff matches `docs/specs/*`; PR opened and **Prelint** check run.
-6. **Checkpoint summary:** Report what passed, any Prelint findings caught (flagging strong ones for the *Best Prelint Catch* social post), and what is ready for the next phase.
+6. **Phase documentation:** Write `DOCUMENTATION_Phase <N>.md` at repo root summarizing deliverables, architectural decisions, test/build verification output, and checkpoint status before moving to Phase `N+1`.
+7. **Checkpoint summary:** Report what passed, any Prelint findings caught (flagging strong ones for the *Best Prelint Catch* social post), and what is ready for the next phase.
 
 ---
 
