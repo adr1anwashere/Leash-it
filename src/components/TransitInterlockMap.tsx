@@ -50,16 +50,16 @@ export function TransitInterlockMap({
         />
       ))}
 
-      <text x={275} y={14} textAnchor="middle" fill="var(--ink-3)" fontSize={12} className="mono-num">
+      <text x={275} y={14} textAnchor="middle" fill="var(--ink-3)" fontSize={12} fontWeight={500}>
         L1 Rules
       </text>
-      <text x={480} y={14} textAnchor="middle" fill="var(--ink-3)" fontSize={12} className="mono-num">
+      <text x={480} y={14} textAnchor="middle" fill="var(--ink-3)" fontSize={12} fontWeight={500}>
         L2 Adaption ML
       </text>
-      <text x={685} y={14} textAnchor="middle" fill="var(--ink-3)" fontSize={12} className="mono-num">
+      <text x={685} y={14} textAnchor="middle" fill="var(--ink-3)" fontSize={12} fontWeight={500}>
         L3 LLM Judge
       </text>
-      <text x={865} y={14} textAnchor="middle" fill="var(--ink-3)" fontSize={12} className="mono-num">
+      <text x={865} y={14} textAnchor="middle" fill="var(--ink-3)" fontSize={12} fontWeight={500}>
         Execute
       </text>
 
@@ -115,9 +115,8 @@ export function TransitInterlockMap({
               x={10}
               y={entryY + 4}
               fill="var(--ink)"
-              fontSize={12}
-              fontWeight={isFocus ? 700 : 600}
-              className="mono-num"
+              fontSize={13}
+              fontWeight={isFocus ? 700 : 500}
             >
               {agentId}
             </text>

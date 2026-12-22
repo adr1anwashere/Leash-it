@@ -128,14 +128,14 @@ export function LandingView() {
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-5 space-y-5">
             <h1
-              className="text-4xl sm:text-[2.75rem] font-bold leading-[1.08]"
+              className="font-display text-4xl sm:text-[2.85rem] font-extrabold leading-[1.06]"
               style={{
                 color: "var(--ink)",
-                letterSpacing: "-0.03em",
                 textWrap: "balance",
               }}
             >
-              Stop rogue AI coding agents before they run.
+              Stop rogue AI coding agents{" "}
+              <span className="font-serif-italic">before they run.</span>
             </h1>
             <p
               className="text-sm sm:text-base leading-relaxed"
@@ -172,11 +172,11 @@ export function LandingView() {
               </Link>
             </div>
             <p
-              className="text-xs mono-num pt-1"
+              className="text-xs pt-1"
               style={{ color: "var(--ink-3)" }}
             >
-              Local-first &middot; Zero login &middot; Pure-TS CPU Engine (&lt;
-              5 ms) &middot; Adaption ML
+              Local-first &middot; Zero login &middot; Pure-TS CPU Engine (
+              <span className="mono-num">&lt; 5 ms</span>) &middot; Adaption ML
             </p>
           </div>
 
@@ -261,10 +261,10 @@ export function LandingView() {
                       strokeDasharray="3 4"
                     />
                   ))}
-                  <text x={210} y={14} textAnchor="middle" fill="var(--ink-3)" fontSize={12} className="mono-num">L1 Rules</text>
-                  <text x={340} y={14} textAnchor="middle" fill="var(--ink-3)" fontSize={12} className="mono-num">L2 Adaption</text>
-                  <text x={470} y={14} textAnchor="middle" fill="var(--ink-3)" fontSize={12} className="mono-num">L3 Judge</text>
-                  <text x={585} y={14} textAnchor="middle" fill="var(--ink-3)" fontSize={12} className="mono-num">Execute</text>
+                  <text x={210} y={14} textAnchor="middle" fill="var(--ink-3)" fontSize={12} fontWeight={500}>L1 Rules</text>
+                  <text x={340} y={14} textAnchor="middle" fill="var(--ink-3)" fontSize={12} fontWeight={500}>L2 Adaption</text>
+                  <text x={470} y={14} textAnchor="middle" fill="var(--ink-3)" fontSize={12} fontWeight={500}>L3 Judge</text>
+                  <text x={585} y={14} textAnchor="middle" fill="var(--ink-3)" fontSize={12} fontWeight={500}>Execute</text>
 
                   <polyline points="122,42 152,42 172,62 210,62 340,62 365,42 585,42" stroke="var(--allow)" strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" />
                   <polyline points="122,88 470,88" stroke="var(--ask)" strokeWidth={3.5} strokeLinecap="round" />
@@ -273,9 +273,9 @@ export function LandingView() {
                   <polyline points={current.linePts} stroke="var(--block)" strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" />
                   <line x1={current.stopX} y1={114} x2={585} y2={114} stroke="var(--track-idle)" strokeWidth={2.5} strokeDasharray="6 6" />
 
-                  <text x={12} y={46} fill="var(--ink)" fontSize={12} fontWeight={600} className="mono-num">backend</text>
-                  <text x={12} y={92} fill="var(--ink)" fontSize={12} fontWeight={600} className="mono-num">frontend</text>
-                  <text x={12} y={138} fill="var(--ink)" fontSize={12} fontWeight={600} className="mono-num">{current.agent}</text>
+                  <text x={12} y={46} fill="var(--ink)" fontSize={12} fontWeight={600}>backend</text>
+                  <text x={12} y={92} fill="var(--ink)" fontSize={12} fontWeight={600}>frontend</text>
+                  <text x={12} y={138} fill="var(--ink)" fontSize={12} fontWeight={600}>{current.agent}</text>
 
                   <circle cx={210} cy={62} r={5.5} fill="var(--station-fill)" stroke="var(--allow)" strokeWidth={2.5} />
                   <circle cx={340} cy={62} r={5.5} fill="var(--station-fill)" stroke="var(--allow)" strokeWidth={2.5} />
@@ -339,11 +339,11 @@ export function LandingView() {
           style={{ borderColor: "var(--border)" }}
         >
           <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs mono-num">
+            <div className="flex items-center justify-between text-xs">
               <span className="font-semibold" style={{ color: "var(--secondary)" }}>Layer 1 &middot; Deterministic</span>
-              <span style={{ color: "var(--ink-3)" }}>&lt; 5 ms</span>
+              <span className="mono-num" style={{ color: "var(--ink-3)" }}>&lt; 5 ms</span>
             </div>
-            <h2 className="text-base font-semibold" style={{ color: "var(--ink)" }}>
+            <h2 className="font-display text-lg font-bold" style={{ color: "var(--ink)" }}>
               Shell Rules &amp; Live Slopsquatting
             </h2>
             <p className="text-xs leading-relaxed" style={{ color: "var(--ink-2)" }}>
@@ -352,11 +352,11 @@ export function LandingView() {
           </div>
 
           <div className="space-y-2 md:border-l md:pl-8" style={{ borderColor: "var(--border)" }}>
-            <div className="flex items-center justify-between text-xs mono-num">
+            <div className="flex items-center justify-between text-xs">
               <span className="font-semibold" style={{ color: "var(--secondary)" }}>Layer 2 &middot; Adaption ML</span>
-              <span style={{ color: "var(--ink-3)" }}>&lt; 5 ms</span>
+              <span className="mono-num" style={{ color: "var(--ink-3)" }}>&lt; 5 ms</span>
             </div>
-            <h2 className="text-base font-semibold" style={{ color: "var(--ink)" }}>
+            <h2 className="font-display text-lg font-bold" style={{ color: "var(--ink)" }}>
               Multilingual Threat Classifier
             </h2>
             <p className="text-xs leading-relaxed" style={{ color: "var(--ink-2)" }}>
@@ -365,11 +365,11 @@ export function LandingView() {
           </div>
 
           <div className="space-y-2 md:border-l md:pl-8" style={{ borderColor: "var(--border)" }}>
-            <div className="flex items-center justify-between text-xs mono-num">
+            <div className="flex items-center justify-between text-xs">
               <span className="font-semibold" style={{ color: "var(--secondary)" }}>Layer 3 &middot; Intent Judge</span>
-              <span style={{ color: "var(--ink-3)" }}>~10% calls</span>
+              <span className="mono-num" style={{ color: "var(--ink-3)" }}>~13% calls</span>
             </div>
-            <h2 className="text-base font-semibold" style={{ color: "var(--ink)" }}>
+            <h2 className="font-display text-lg font-bold" style={{ color: "var(--ink)" }}>
               Gray-Area Alignment + Human Hold
             </h2>
             <p className="text-xs leading-relaxed" style={{ color: "var(--ink-2)" }}>
@@ -384,7 +384,7 @@ export function LandingView() {
           style={{ borderColor: "var(--border)" }}
         >
           <div className="space-y-1">
-            <h2 className="text-sm font-semibold" style={{ color: "var(--ink)" }}>
+            <h2 className="font-display text-base font-bold" style={{ color: "var(--ink)" }}>
               Hook into Claude Code or Gemini CLI locally
             </h2>
             <p className="text-xs" style={{ color: "var(--ink-2)" }}>
@@ -415,7 +415,126 @@ export function LandingView() {
             </Link>
           </div>
         </section>
+
+        {/* Closing Benchmark & Launch Band */}
+        <section
+          className="rounded-xl p-6 sm:p-8 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6"
+          style={{
+            backgroundColor: "var(--surface)",
+            border: "1px solid var(--border)",
+          }}
+        >
+          <div className="space-y-2 max-w-xl">
+            <h2
+              className="font-display text-2xl sm:text-3xl font-bold leading-tight"
+              style={{ color: "var(--ink)" }}
+            >
+              Test the 3-layer firewall on live attacks right now.
+            </h2>
+            <p className="text-xs sm:text-sm leading-relaxed" style={{ color: "var(--ink-2)" }}>
+              Verified across{" "}
+              <span className="mono-num font-medium" style={{ color: "var(--ink)" }}>
+                120
+              </span>{" "}
+              scenarios at{" "}
+              <span className="mono-num font-medium" style={{ color: "var(--allow)" }}>
+                100.0%
+              </span>{" "}
+              precision,{" "}
+              <span className="mono-num font-medium" style={{ color: "var(--ink)" }}>
+                0.0%
+              </span>{" "}
+              false positives, and{" "}
+              <span className="mono-num font-medium" style={{ color: "var(--secondary)" }}>
+                $0.00
+              </span>{" "}
+              per 1,000 calls.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <Link
+              href="/console?autoplay=true"
+              className="px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-2 transition"
+              style={{
+                backgroundColor: "var(--secondary)",
+                color: "var(--secondary-fg)",
+              }}
+            >
+              <PlayIcon size={14} />
+              <span>Run Live Attack Replay</span>
+            </Link>
+            <Link
+              href="/console?tab=benchmarks"
+              className="px-4 py-2.5 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 transition"
+              style={{
+                backgroundColor: "var(--surface-alt)",
+                color: "var(--ink)",
+                border: "1px solid var(--border-strong)",
+              }}
+            >
+              <span>View Benchmark</span>
+              <ArrowRightIcon />
+            </Link>
+          </div>
+        </section>
       </main>
+
+      <footer
+        className="border-t mt-8"
+        style={{
+          backgroundColor: "var(--surface)",
+          borderColor: "var(--border)",
+        }}
+      >
+        <div className="max-w-6xl mx-auto px-5 py-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs">
+          <div className="flex items-center gap-2.5">
+            <span
+              className="w-6 h-6 rounded-md flex items-center justify-center shrink-0"
+              style={{
+                backgroundColor: "var(--secondary-soft)",
+                border: "1px solid var(--secondary-border)",
+                color: "var(--secondary)",
+              }}
+            >
+              <LeashItLogo size={15} />
+            </span>
+            <span className="font-semibold" style={{ color: "var(--ink)" }}>
+              Leash-it
+            </span>
+            <span style={{ color: "var(--ink-3)" }}>
+              &middot; Local-first runtime firewall &middot; ForgeHacks December 2026
+            </span>
+          </div>
+
+          <nav
+            className="flex flex-wrap items-center gap-5 font-medium"
+            style={{ color: "var(--ink-2)" }}
+            aria-label="Footer navigation"
+          >
+            <Link href="/console" className="hover:underline">
+              Mission Control
+            </Link>
+            <Link href="/console?tab=inspector" className="hover:underline">
+              Inspector
+            </Link>
+            <Link href="/console?tab=policies" className="hover:underline">
+              Policies
+            </Link>
+            <Link href="/console?tab=benchmarks" className="hover:underline">
+              Benchmarks
+            </Link>
+            <a
+              href="https://github.com/adr1anwashere/Leash-it"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:underline"
+            >
+              GitHub
+            </a>
+          </nav>
+        </div>
+      </footer>
     </div>
   );
 }

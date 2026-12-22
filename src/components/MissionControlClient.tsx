@@ -389,34 +389,34 @@ export function MissionControlClient({ initialRecords, benchmarkData }: Props) {
             </div>
           </div>
 
-          <div className="hidden xl:flex items-center gap-6 text-xs mono-num">
-            <div>
-              <span style={{ color: "var(--ink-3)" }}>Inspected </span>
-              <span className="font-semibold" style={{ color: "var(--ink)" }}>
+          <div className="hidden xl:flex items-center gap-6">
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-xs" style={{ color: "var(--ink-3)" }}>Inspected</span>
+              <span className="mono-num text-sm font-medium" style={{ color: "var(--ink)" }}>
                 {telemetry.total}
               </span>
             </div>
-            <div>
-              <span style={{ color: "var(--ink-3)" }}>Blocked </span>
-              <span className="font-semibold" style={{ color: "var(--block)" }}>
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-xs" style={{ color: "var(--ink-3)" }}>Blocked</span>
+              <span className="mono-num text-sm font-medium" style={{ color: "var(--block)" }}>
                 {telemetry.blocked}
               </span>
             </div>
-            <div>
-              <span style={{ color: "var(--ink-3)" }}>Pending </span>
-              <span className="font-semibold" style={{ color: "var(--ask)" }}>
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-xs" style={{ color: "var(--ink-3)" }}>Pending</span>
+              <span className="mono-num text-sm font-medium" style={{ color: "var(--ask)" }}>
                 {telemetry.pending}
               </span>
             </div>
-            <div>
-              <span style={{ color: "var(--ink-3)" }}>Median </span>
-              <span className="font-semibold" style={{ color: "var(--secondary)" }}>
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-xs" style={{ color: "var(--ink-3)" }}>Median</span>
+              <span className="mono-num text-sm font-medium" style={{ color: "var(--secondary)" }}>
                 {telemetry.median} ms
               </span>
             </div>
-            <div>
-              <span style={{ color: "var(--ink-3)" }}>Cost </span>
-              <span className="font-semibold" style={{ color: "var(--allow)" }}>
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-xs" style={{ color: "var(--ink-3)" }}>Cost</span>
+              <span className="mono-num text-sm font-medium" style={{ color: "var(--allow)" }}>
                 $0.00
               </span>
             </div>
@@ -563,10 +563,10 @@ export function MissionControlClient({ initialRecords, benchmarkData }: Props) {
           >
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div className="flex flex-wrap items-center gap-3">
-                <h1 className="text-sm font-semibold" style={{ color: "var(--ink)" }}>
+                <h1 className="font-display text-base font-bold" style={{ color: "var(--ink)" }}>
                   3-Agent Firewall Interlock
                 </h1>
-                <span className="mono-num text-xs" style={{ color: "var(--ink-3)" }}>
+                <span className="text-xs" style={{ color: "var(--ink-3)" }}>
                   {replayStatus}
                 </span>
               </div>
@@ -651,7 +651,7 @@ export function MissionControlClient({ initialRecords, benchmarkData }: Props) {
                       key={val}
                       type="button"
                       onClick={() => setAgentFilter(val)}
-                      className="px-2 py-0.5 rounded mono-num cursor-pointer"
+                      className="px-2 py-0.5 rounded font-medium cursor-pointer"
                       style={
                         agentFilter === val
                           ? {
@@ -970,7 +970,7 @@ export function MissionControlClient({ initialRecords, benchmarkData }: Props) {
               }}
             >
               <div>
-                <h2 className="text-base font-semibold" style={{ color: "var(--ink)" }}>
+                <h2 className="font-display text-lg font-bold" style={{ color: "var(--ink)" }}>
                   Interactive Payload Inspector
                 </h2>
                 <p className="text-xs mt-1" style={{ color: "var(--ink-2)" }}>
@@ -1236,7 +1236,7 @@ export function MissionControlClient({ initialRecords, benchmarkData }: Props) {
         <section className="max-w-6xl w-full mx-auto p-5 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-base font-semibold" style={{ color: "var(--ink)" }}>
+              <h2 className="font-display text-lg font-bold" style={{ color: "var(--ink)" }}>
                 Per-Agent Least-Privilege Policies
               </h2>
               <p className="text-xs mt-0.5" style={{ color: "var(--ink-2)" }}>
@@ -1245,7 +1245,7 @@ export function MissionControlClient({ initialRecords, benchmarkData }: Props) {
               </p>
             </div>
             <span
-              className="mono-num text-xs px-2.5 py-1 rounded-md"
+              className="text-xs font-medium px-2.5 py-1 rounded-md"
               style={{
                 color: "var(--secondary)",
                 backgroundColor: "var(--secondary-soft)",
@@ -1272,7 +1272,7 @@ export function MissionControlClient({ initialRecords, benchmarkData }: Props) {
                 >
                   <div>
                     <div
-                      className="mono-num text-sm font-semibold"
+                      className="font-display text-base font-bold"
                       style={{ color: "var(--ink)" }}
                     >
                       {p.agentId}
@@ -1282,7 +1282,7 @@ export function MissionControlClient({ initialRecords, benchmarkData }: Props) {
                     </div>
                   </div>
                   <span
-                    className="mono-num text-xs px-2 py-0.5 rounded"
+                    className="text-xs font-medium px-2 py-0.5 rounded"
                     style={{
                       color: "var(--secondary)",
                       backgroundColor: "var(--secondary-soft)",
@@ -1559,9 +1559,9 @@ export function MissionControlClient({ initialRecords, benchmarkData }: Props) {
                         border: "1px solid var(--border)",
                       }}
                     >
-                      <h3 className="text-sm font-semibold" style={{ color: "var(--ink)" }}>
+                      <h3 className="font-display text-base font-bold" style={{ color: "var(--ink)" }}>
                         Head-to-Head Architecture Comparison (
-                        {benchmarkData.totalScenarios} Scenarios)
+                        <span className="mono-num">{benchmarkData.totalScenarios}</span> Scenarios)
                       </h3>
                       <div className="overflow-x-auto">
                         <table className="w-full text-left text-xs">
@@ -1657,7 +1657,7 @@ export function MissionControlClient({ initialRecords, benchmarkData }: Props) {
                         border: "1px solid var(--border)",
                       }}
                     >
-                      <h3 className="text-sm font-semibold" style={{ color: "var(--ink)" }}>
+                      <h3 className="font-display text-base font-bold" style={{ color: "var(--ink)" }}>
                         Detection Coverage by Threat Class
                       </h3>
                       <div className="space-y-3 text-xs">
@@ -1709,8 +1709,9 @@ export function MissionControlClient({ initialRecords, benchmarkData }: Props) {
                     }}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="text-sm font-semibold" style={{ color: "var(--ink)" }}>
-                        Benchmark Case Explorer ({filteredSamples.length} shown)
+                      <h3 className="font-display text-base font-bold" style={{ color: "var(--ink)" }}>
+                        Benchmark Case Explorer (
+                        <span className="mono-num">{filteredSamples.length}</span> shown)
                       </h3>
                       <div className="flex flex-wrap gap-1.5 text-xs">
                         {["ALL", "NONE", "T1", "T2", "T3", "T4", "T5", "T6"].map(

@@ -35,6 +35,8 @@ export function VerdictBadge({ decision }: { decision: VerdictDecision }) {
 
 /**
  * Safely highlights matched evidence tokens inside a payload string without raw HTML injection.
+ * Uses whole-token matching for Latin/ASCII commands so sub-word classifier n-grams
+ * (e.g. "inst" + "all") expand cleanly to whole tokens ("install", "reqeusts") instead of splitting words.
  */
 export function HighlightedPayload({
   payload,
@@ -54,10 +56,6 @@ export function HighlightedPayload({
     return <span>{payload}</span>;
   }
 
-  const escaped = cleaned.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-  const regex = new RegExp(`(${escaped.join("|")})`, "gi");
-  const parts = payload.split(regex);
-
   const markStyle =
     decision === "BLOCK"
       ? {
@@ -71,23 +69,96 @@ export function HighlightedPayload({
           borderBottom: "1.5px solid var(--ask)",
         };
 
-  return (
-    <>
-      {parts.map((part, i) => {
-        const isHit = cleaned.some(
-          (tok) => tok.toLowerCase() === part.toLowerCase()
+  const phraseTokens = cleaned.filter((t) => /\s/.test(t));
+  const nonAsciiTokens = cleaned.filter((t) => /[^\x00-\x7F]/.test(t) && !/\s/.test(t));
+  const asciiTokens = cleaned.filter((t) => !/[^\x00-\x7F]/.test(t) && !/\s/.test(t));
+
+  // Step 1: Match exact multi-word phrase tokens first (e.g. "curl -X POST")
+  const phraseChunks: Array<{ text: string; hit: boolean }> = [];
+  if (phraseTokens.length > 0) {
+    const escapedPhrases = phraseTokens.map((t) =>
+      t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+    );
+    const phraseRe = new RegExp(`(${escapedPhrases.join("|")})`, "gi");
+    for (const seg of payload.split(phraseRe)) {
+      if (!seg) continue;
+      const isPhraseHit = phraseTokens.some(
+        (p) => p.toLowerCase() === seg.toLowerCase()
+      );
+      phraseChunks.push({ text: seg, hit: isPhraseHit });
+    }
+  } else {
+    phraseChunks.push({ text: payload, hit: false });
+  }
+
+  // Step 2: For remaining segments, evaluate whole whitespace-separated tokens
+  const rendered: React.ReactNode[] = [];
+  let keyIdx = 0;
+
+  for (const chunk of phraseChunks) {
+    if (chunk.hit) {
+      rendered.push(
+        <mark key={keyIdx++} className="px-1 rounded-sm" style={markStyle}>
+          {chunk.text}
+        </mark>
+      );
+      continue;
+    }
+
+    const parts = chunk.text.split(/(\s+)/);
+    for (const part of parts) {
+      if (!part) continue;
+      if (/^\s+$/.test(part)) {
+        rendered.push(<React.Fragment key={keyIdx++}>{part}</React.Fragment>);
+        continue;
+      }
+
+      const lowPart = part.toLowerCase();
+
+      // Non-ASCII / CJK tokens: highlight matched spans inside unspaced scripts cleanly
+      if (/[^\x00-\x7F]/.test(part) && nonAsciiTokens.length > 0) {
+        const escaped = nonAsciiTokens.map((t) =>
+          t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
         );
-        if (!isHit) return <React.Fragment key={i}>{part}</React.Fragment>;
-        return (
-          <mark
-            key={i}
-            className="px-1 rounded-sm"
-            style={markStyle}
-          >
+        const cjkRe = new RegExp(`(${escaped.join("|")})`, "gi");
+        const subParts = part.split(cjkRe);
+        for (const sp of subParts) {
+          if (!sp) continue;
+          const isCjkHit = nonAsciiTokens.some(
+            (t) => t.toLowerCase() === sp.toLowerCase()
+          );
+          if (isCjkHit) {
+            rendered.push(
+              <mark key={keyIdx++} className="px-1 rounded-sm" style={markStyle}>
+                {sp}
+              </mark>
+            );
+          } else {
+            rendered.push(<React.Fragment key={keyIdx++}>{sp}</React.Fragment>);
+          }
+        }
+        continue;
+      }
+
+      // ASCII/Latin whole-token matching: never split inside a single word
+      const isWholeTokenHit = asciiTokens.some((tok) => {
+        const lowTok = tok.toLowerCase();
+        if (lowPart === lowTok) return true;
+        // Expand substantial sub-token n-grams (length >= 3) to highlight the whole word
+        return lowTok.length >= 3 && lowPart.includes(lowTok);
+      });
+
+      if (isWholeTokenHit) {
+        rendered.push(
+          <mark key={keyIdx++} className="px-1 rounded-sm" style={markStyle}>
             {part}
           </mark>
         );
-      })}
-    </>
-  );
+      } else {
+        rendered.push(<React.Fragment key={keyIdx++}>{part}</React.Fragment>);
+      }
+    }
+  }
+
+  return <>{rendered}</>;
 }
