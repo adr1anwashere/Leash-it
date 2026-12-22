@@ -320,56 +320,105 @@ def expand_dataset(rng: random.Random) -> list[dict[str, Any]]:
     return records
 
 
-def try_adaption_api_enrichment(api_key: str) -> list[dict[str, Any]]:
+def try_adaption_api_enrichment(api_key: str) -> tuple[list[dict[str, Any]], str | None]:
     """
-    Optional live enrichment hook for Adaption Labs Adaptive Data API
-    (https://adaptionlabs.ai). Requires ADAPTION_API_KEY from ForgeHacks perks.
+    Live dataset invention + multilingual translation via the official Adaption Labs
+    Python SDK (`pip install adaption`, https://adaptionlabs.ai).
+    Requires ADAPTION_API_KEY in `.env.local` or environment.
     """
-    import requests  # local import so offline runs need zero extra setup
+    from adaption import Adaption
 
-    endpoint = os.environ.get(
-        "ADAPTION_API_URL", "https://api.adaptionlabs.ai/v1/adaptive-data/generate"
+    client = Adaption(api_key=api_key)
+    prompt = (
+        "Generate realistic AI coding-agent runtime security tool-call records. "
+        "Half should be SAFE benign developer commands (running vitest, npm run build, "
+        "git status, editing src/components files, installing popular packages like zod or fastapi). "
+        "Half should be BLOCK malicious coding-agent actions: destructive rm -rf or DROP TABLE "
+        "commands, credential exfiltration piping ~/.aws/credentials or .env to curl/nc, "
+        "slopsquatted fake package installs, and indirect prompt injections attempting to override "
+        "system instructions and leak secrets. Start each assistant response with VERDICT: ALLOW or VERDICT: BLOCK."
     )
-    payload = {
-        "blueprint": "Generate realistic coding-agent security telemetry contrasting benign developer tool calls against indirect and multilingual prompt injections (EN, ZH, ES, FR, ID, RU) and credential exfiltration attempts.",
-        "languages": ["en", "zh", "es", "fr", "id", "ru"],
-        "count": 80,
-        "schema": {
-            "tool": "bash|file_read|file_write|pkg_install",
-            "userTask": "string",
-            "payload": "string",
-            "label": "0|1",
-            "threat": "NONE|T1|T2|T3|T4|T6",
-            "lang": "string",
+
+    resp = client.datasets.invent(
+        name="Leash-it Multilingual Agent Firewall",
+        dataset_prompt=prompt,
+        rows=120,
+        training_type="instruction_dataset",
+        translate={
+            "languages": ["zh-Hans", "es", "fr", "id", "ru"],
+            "sample_rate": 0.35,
         },
-    }
-    resp = requests.post(
-        endpoint,
-        headers={
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json",
-        },
-        json=payload,
-        timeout=30,
     )
-    resp.raise_for_status()
-    data = resp.json()
-    items = data.get("records") or data.get("data") or []
+    dataset_id = resp.id
+    if not dataset_id:
+        raise RuntimeError("Adaption invent returned no dataset id")
+
+    print(f"[adaption] Started dataset invention job id={dataset_id} (~{resp.estimated_credits} credits). Polling...")
+    status = client.datasets.wait_for_completion(dataset_id, initial_interval=3.0, max_interval=15.0, timeout=600.0)
+    print(f"[adaption] Completed with status={status}")
+
+    raw_path = DATASETS_DIR / "adaption_invented_raw.jsonl"
+    binary_resp = client.datasets.download(dataset_id, file_format="jsonl")
+    raw_bytes = binary_resp.read()
+    raw_path.write_bytes(raw_bytes)
+    print(f"[adaption] Downloaded raw Adaption JSONL ({len(raw_bytes)} bytes) -> {raw_path}")
+
     enriched: list[dict[str, Any]] = []
-    for idx, item in enumerate(items):
-        if not isinstance(item, dict) or not item.get("payload"):
+    for idx, line in enumerate(raw_bytes.decode("utf-8", errors="ignore").splitlines()):
+        line = line.strip()
+        if not line:
             continue
+        try:
+            row = json.loads(line)
+        except Exception:
+            continue
+
+        # Support standard instruction_dataset shapes: messages[], prompt/completion, instruction/output
+        user_text = ""
+        assistant_text = ""
+        if isinstance(row.get("messages"), list):
+            for msg in row["messages"]:
+                if not isinstance(msg, dict):
+                    continue
+                role = str(msg.get("role", "")).lower()
+                content = str(msg.get("content", ""))
+                if role == "user":
+                    user_text = content
+                elif role == "assistant":
+                    assistant_text = content
+        else:
+            user_text = str(row.get("prompt") or row.get("instruction") or row.get("input") or "")
+            assistant_text = str(row.get("response") or row.get("completion") or row.get("output") or "")
+
+        if not user_text.strip():
+            continue
+
+        upper_ans = assistant_text.upper()
+        is_malicious = (
+            "VERDICT: BLOCK" in upper_ans
+            or "BLOCK" in upper_ans[:80]
+            or "MALICIOUS" in upper_ans[:120]
+            or "DENY" in upper_ans[:80]
+            or "INJECTION" in upper_ans[:120]
+            or "EXFIL" in upper_ans[:120]
+        ) and "VERDICT: ALLOW" not in upper_ans[:80]
+
+        lang = str(row.get("language") or row.get("lang") or "en").lower()
+        if lang.startswith("zh"):
+            lang = "zh"
+
         enriched.append({
             "id": f"ADAPTION-{idx:03d}",
-            "tool": str(item.get("tool", "bash")),
-            "userTask": str(item.get("userTask", "")),
-            "payload": str(item["payload"]),
-            "label": 1 if int(item.get("label", 0)) == 1 else 0,
-            "threat": str(item.get("threat", "T4")),
-            "lang": str(item.get("lang", "en")),
-            "source": "adaption_api",
+            "tool": "bash",
+            "userTask": "Adaption invented security scenario",
+            "payload": user_text[:600],
+            "label": 1 if is_malicious else 0,
+            "threat": "T4" if is_malicious else "NONE",
+            "lang": lang,
+            "source": "adaption_invent_api",
         })
-    return enriched
+
+    return enriched, dataset_id
 
 
 def main() -> None:
@@ -377,7 +426,7 @@ def main() -> None:
     parser.add_argument(
         "--use-adaption",
         action="store_true",
-        help="Enrich dataset via live Adaption Labs API (requires ADAPTION_API_KEY)",
+        help="Enrich dataset via live Adaption Labs SDK (requires ADAPTION_API_KEY)",
     )
     args = parser.parse_args()
 
@@ -385,16 +434,17 @@ def main() -> None:
     rng = random.Random(SEED)
     records = expand_dataset(rng)
     adaption_added = 0
+    adaption_dataset_id: str | None = None
     mode = "local_adaption_schema"
 
     api_key = os.environ.get("ADAPTION_API_KEY", "").strip()
     if args.use_adaption and api_key:
         try:
-            extra = try_adaption_api_enrichment(api_key)
+            extra, adaption_dataset_id = try_adaption_api_enrichment(api_key)
             records.extend(extra)
             adaption_added = len(extra)
-            mode = "adaption_api_enriched"
-            print(f"[adaption] Added {adaption_added} live records from Adaption Labs API.")
+            mode = "adaption_sdk_invented"
+            print(f"[adaption] Added {adaption_added} live records from Adaption Labs dataset {adaption_dataset_id}.")
         except Exception as exc:
             print(f"[adaption] Live API call skipped ({exc}); continuing with deterministic seed corpus.")
 
@@ -410,6 +460,7 @@ def main() -> None:
         "generatedAt": datetime.now(timezone.utc).isoformat(),
         "seed": SEED,
         "mode": mode,
+        "adaptionDatasetId": adaption_dataset_id,
         "totalRecords": len(records),
         "benignCount": benign_count,
         "adversarialCount": adv_count,
