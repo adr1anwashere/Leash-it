@@ -1,11 +1,12 @@
 {
-  "generatedAt": "2026-12-22T08:41:13.723306+00:00",
+  "generatedAt": "2026-12-22T09:57:33.467480+00:00",
   "seed": 42,
-  "mode": "local_adaption_schema",
-  "totalRecords": 356,
-  "benignCount": 176,
-  "adversarialCount": 180,
-  "adaptionApiRecords": 0,
+  "mode": "adaption_sdk_invented",
+  "adaptionDatasetId": "45b50961-a740-4707-8f32-a7b9a9c2f1b8",
+  "totalRecords": 550,
+  "benignCount": 258,
+  "adversarialCount": 292,
+  "adaptionApiRecords": 194,
   "languages": [
     "en",
     "es",

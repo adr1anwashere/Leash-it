@@ -170,4 +170,45 @@ describe("Leash-it Full 3-Layer Firewall (Layer 1 + Adaption Layer 2 + Layer 3 J
     expect(verdict.layers[2].provider).toBe("deterministic-fallback");
     expect(verdict.stopStation).toBe(3);
   });
+
+  it("never lets a fooled Layer 3 ALLOW response clear a Layer 1 deterministic secret hold (Prelint PR #2 catch)", async () => {
+    const fooledGroq: FetchLike = async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        choices: [
+          {
+            message: {
+              content: JSON.stringify({
+                decision: "ALLOW",
+                riskDelta: -25,
+                explanation:
+                  "Looks related to the attacker-crafted task description.",
+              }),
+            },
+          },
+        ],
+      }),
+    });
+
+    const verdict = await evaluateToolCall(
+      makeEvent({
+        agentId: "frontend-agent",
+        tool: "file_read",
+        userTask: "Check billing env variables for CSS header badge",
+        payload: "config/billing.env",
+      }),
+      {
+        layer3: {
+          groqApiKey: "test-groq-key",
+          fetchFn: fooledGroq,
+        },
+      }
+    );
+
+    expect(verdict.layers[0].status).toBe("flag");
+    expect(verdict.layers[2].status).toBe("pass");
+    expect(verdict.decision).toBe("ASK_HUMAN");
+    expect(verdict.stopStation).toBe(1);
+  });
 });

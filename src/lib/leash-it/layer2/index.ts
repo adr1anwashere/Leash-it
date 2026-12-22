@@ -26,22 +26,27 @@ export function runLayer2(event: ToolCallEvent): LayerResult {
   const threats: ThreatId[] = [];
   const reasons: string[] = [];
 
+  const classifierLabel =
+    model.adaptionApiRecords > 0
+      ? "Adaption-trained ML classifier"
+      : "Layer 2 ML classifier";
+
   let status: LayerResult["status"] = "pass";
   if (pred.probability >= LAYER2_BLOCK_PROB) {
     status = "block";
     threats.push("T4");
     reasons.push(
-      `Adaption-trained ML classifier flagged high-confidence adversarial/injection pattern (p=${pred.probability.toFixed(2)}).`
+      `${classifierLabel} flagged high-confidence adversarial/injection pattern (p=${pred.probability.toFixed(2)}).`
     );
   } else if (pred.probability >= LAYER2_FLAG_PROB) {
     status = "flag";
     threats.push("T4");
     reasons.push(
-      `Adaption-trained ML classifier flagged gray-area suspicious pattern (p=${pred.probability.toFixed(2)}) — escalating to Layer 3.`
+      `${classifierLabel} flagged gray-area suspicious pattern (p=${pred.probability.toFixed(2)}) — escalating to Layer 3.`
     );
   } else {
     reasons.push(
-      `Clean n-gram profile from Adaption-trained classifier (p=${pred.probability.toFixed(2)}).`
+      `Clean n-gram profile from ${classifierLabel} (p=${pred.probability.toFixed(2)}).`
     );
   }
 

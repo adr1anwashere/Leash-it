@@ -80,7 +80,7 @@ export async function evaluateToolCall(
   // Layer 1: Deterministic rules + policy + slopsquatting
   const l1 = await runLayer1(event, policy, options);
 
-  // Layer 2: Pure-TS Adaption ML classifier (< 5 ms) — always runs for rich evidence
+  // Layer 2: Pure-TS ML classifier (< 5 ms) — always runs for rich evidence
   const l2 = runLayer2(event);
 
   // Layer 3: Escalate ONLY for ambiguous gray-area calls (~10%)
@@ -95,7 +95,7 @@ export async function evaluateToolCall(
       l1.status === "block"
         ? "Skipped — hard blocked locally at Layer 1 ($0)."
         : l2.status === "block"
-          ? "Skipped — suspended locally by Layer 2 Adaption ML classifier ($0)."
+          ? "Skipped — suspended locally by Layer 2 ML classifier ($0)."
           : "Skipped — high-confidence benign resolved locally at L1/L2 ($0).";
 
     l3 = {
@@ -111,7 +111,9 @@ export async function evaluateToolCall(
     l3 = await runLayer3(event, policy, l1, l2, options?.layer3);
   }
 
-  // Combine composite score & decision strictly honoring policy thresholds
+  // Combine composite score & decision strictly honoring policy thresholds.
+  // Security invariant (threat-model.md): Layer 3 may raise risk or escalate to BLOCK,
+  // but a model answer can NEVER clear a deterministic Layer 1 hold (l1.status === "flag").
   const riskScore = Math.min(
     100,
     Math.round(
@@ -135,9 +137,20 @@ export async function evaluateToolCall(
   } else if (l3.status === "block" || riskScore >= policy.blockAt) {
     decision = "BLOCK";
     stopStation = l3.status === "skipped" ? (l2.score >= l1.score ? 2 : 1) : 3;
-  } else if (l3.status === "flag" || (l3.status === "skipped" && riskScore >= policy.askAt)) {
+  } else if (
+    l1.status === "flag" ||
+    l3.status === "flag" ||
+    (l3.status === "skipped" && riskScore >= policy.askAt)
+  ) {
     decision = "ASK_HUMAN";
-    stopStation = l3.status === "skipped" ? (l2.score >= l1.score ? 2 : 1) : 3;
+    stopStation =
+      l3.status === "flag"
+        ? 3
+        : l1.status === "flag"
+          ? 1
+          : l2.score >= l1.score
+            ? 2
+            : 1;
   }
 
   const threatCategories: ThreatId[] = Array.from(
